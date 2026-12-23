@@ -70,21 +70,27 @@ func (e *Engine) handleMediaNewFolder(r *web.Request) *web.Response {
 	return web.JSON(map[string]any{"success": true, "path": created})
 }
 
+func jsonError(status int, msg string) *web.Response {
+	resp := web.JSON(map[string]any{"success": false, "error": msg})
+	resp.Status = status
+	return resp
+}
+
 func (e *Engine) handleMediaUpload(r *web.Request) *web.Response {
-	if err := r.ParseMultipartForm(32 << 20); err != nil {
-		return web.Fail(err)
+	if err := r.ParseMultipartForm(64 << 20); err != nil {
+		return jsonError(422, err.Error())
 	}
 	folder := r.FormValue("upload_path")
 	file, header, err := r.FormFile("file")
 	if err != nil {
-		return web.Fail(err)
+		return jsonError(422, err.Error())
 	}
 	defer file.Close()
 
 	mgr := e.mediaManager()
 	item, err := mgr.Upload(folder, header.Filename, file)
 	if err != nil {
-		return web.Fail(err)
+		return jsonError(422, err.Error())
 	}
 
 	// Generate configured thumbnails for uploaded images

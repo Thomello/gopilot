@@ -146,16 +146,9 @@ func DefaultConfig() Config {
 			DefaultRole:   "admin",
 		},
 		Media: MediaConfig{
-			AllowedMimeTypes: []string{
-				"image/jpeg",
-				"image/png",
-				"image/gif",
-				"image/webp",
-				"image/svg+xml",
-				"video/mp4",
-				"application/pdf",
-			},
-			Path:              "/",
+			// Allow all standard media & document types by default (supports "*" or "image/*" wildcards).
+			AllowedMimeTypes: []string{"*"},
+			Path:             "/",
 			ShowFolders:       true,
 			AllowUpload:       true,
 			AllowMove:         true,

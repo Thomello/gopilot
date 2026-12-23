@@ -48,7 +48,14 @@ export default function ImageUploadField({
                 body: fd,
             });
             if (!res.ok) {
-                setError(`Upload failed (${res.status}). Check allowed file types.`);
+                let msg = `Upload failed (${res.status}).`;
+                try {
+                    const errBody = (await res.json()) as { error?: string };
+                    if (errBody.error) msg = errBody.error;
+                } catch {
+                    // ignore parse failure
+                }
+                setError(msg);
                 return;
             }
             const data = (await res.json()) as { file?: MediaItem };

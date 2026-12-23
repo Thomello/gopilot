@@ -263,14 +263,17 @@ func (m *Manager) isMimeAllowed(mimeStr string) bool {
 	if len(m.AllowedMimeTypes) == 0 {
 		return true
 	}
+	baseMime := strings.TrimSpace(strings.Split(mimeStr, ";")[0])
 	for _, allowed := range m.AllowedMimeTypes {
-		if allowed == "*" || strings.EqualFold(allowed, mimeStr) {
+		allowed = strings.TrimSpace(allowed)
+		if allowed == "*" || strings.EqualFold(allowed, mimeStr) || strings.EqualFold(allowed, baseMime) {
 			return true
 		}
-		// Match prefix like image/* or strip charset parameters (e.g. text/plain; charset=utf-8)
-		baseMime := strings.Split(mimeStr, ";")[0]
-		if strings.EqualFold(allowed, strings.TrimSpace(baseMime)) {
-			return true
+		if strings.HasSuffix(allowed, "/*") {
+			prefix := strings.TrimSuffix(allowed, "*")
+			if strings.HasPrefix(strings.ToLower(baseMime), strings.ToLower(prefix)) {
+				return true
+			}
 		}
 	}
 	return false
