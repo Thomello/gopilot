@@ -10,8 +10,7 @@ import (
 func (e *Engine) registerRoutes(route *routing.Router, _ *config.Config) {
 	prefix := e.Config.Prefix
 
-	// Public Storage serving (/storage/*) & Admin Auth Routes
-	route.Get("/storage/{path...}", e.handlePublicStorage).Name("gopilot.storage")
+	// Public Admin Auth Routes (go.laravel.com already serves /storage/{path...})
 	route.Get(prefix+"/login", e.handleShowLogin).Name("gopilot.login")
 	route.Post(prefix+"/login", e.handleAttemptLogin).Name("gopilot.postlogin")
 

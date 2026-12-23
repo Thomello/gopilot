@@ -2,7 +2,6 @@ package gopilot
 
 import (
 	"io/fs"
-	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -17,20 +16,6 @@ import (
 func (e *Engine) mediaManager() *media.Manager {
 	root := filepath.Join("storage", "app", "public")
 	return media.NewManager(root, e.Config.Media.AllowedMimeTypes, e.Config.HiddenFiles)
-}
-
-// handlePublicStorage serves files from storage/app/public safely at /storage/{path...}.
-func (e *Engine) handlePublicStorage(r *web.Request) *web.Response {
-	rel := r.PathValue("path")
-	abs, _, err := e.mediaManager().ResolveSafe(rel)
-	if err != nil {
-		return web.Abort(http.StatusForbidden)
-	}
-	info, err := os.Stat(abs)
-	if err != nil || info.IsDir() {
-		return web.Abort(http.StatusNotFound)
-	}
-	return web.File(abs)
 }
 
 func (e *Engine) handleMediaFolders(r *web.Request) *web.Response {
