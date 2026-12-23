@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
 
 import GoPilotIcon from '../components/GoPilotIcon';
+import GoPilotLoader from '../components/GoPilotLoader';
 import ThemeToggle from '../components/ThemeToggle';
 import type { GoPilotSharedProps, MenuNode } from '../types/gopilot';
 
@@ -12,80 +13,21 @@ interface AdminLayoutProps {
     children: ReactNode;
 }
 
-function SidebarIcon({ icon }: { icon?: string | null }) {
-    switch (icon) {
-        case 'dashboard':
-            return (
-                <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <rect width="7" height="9" x="3" y="3" rx="1.5" />
-                    <rect width="7" height="5" x="14" y="3" rx="1.5" />
-                    <rect width="7" height="9" x="14" y="12" rx="1.5" />
-                    <rect width="7" height="5" x="3" y="16" rx="1.5" />
-                </svg>
-            );
-        case 'shield':
-            return (
-                <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
-                </svg>
-            );
-        case 'users':
-            return (
-                <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                    <circle cx="9" cy="7" r="4" />
-                    <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
-                </svg>
-            );
-        case 'layers':
-            return (
-                <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="m12 2 9 4.5-9 4.5-9-4.5L12 2ZM3 12l9 4.5 9-4.5M3 17.5l9 4.5 9-4.5" />
-                </svg>
-            );
-        case 'image':
-            return (
-                <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <rect width="18" height="18" x="3" y="3" rx="2" />
-                    <circle cx="9" cy="9" r="2" />
-                    <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
-                </svg>
-            );
-        case 'menu':
-            return (
-                <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <line x1="4" x2="20" y1="6" y2="6" />
-                    <line x1="4" x2="20" y1="12" y2="12" />
-                    <line x1="4" x2="20" y1="18" y2="18" />
-                </svg>
-            );
-        case 'compass':
-            return (
-                <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <circle cx="12" cy="12" r="10" />
-                    <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
-                </svg>
-            );
-        case 'settings':
-            return (
-                <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <circle cx="12" cy="12" r="3" />
-                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.66 0-1.25.4-1.51 1Z" />
-                </svg>
-            );
-        default:
-            return (
-                <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <ellipse cx="12" cy="5" rx="9" ry="3" />
-                    <path d="M3 5v14a9 3 0 0 0 18 0V5M3 12a9 3 0 0 0 18 0" />
-                </svg>
-            );
+function collectMenuURLs(nodes: MenuNode[], out = new Set<string>()): Set<string> {
+    for (const n of nodes) {
+        if (n.url) out.add(n.url.replace(/\/+$/, ''));
+        if (n.children && n.children.length > 0) {
+            collectMenuURLs(n.children, out);
+        }
     }
+    return out;
 }
 
 export default function AdminLayout({ title, subtitle, actions, children }: AdminLayoutProps) {
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [profileOpen, setProfileOpen] = useState(false);
+    const [navLoading, setNavLoading] = useState(false);
+    const [openGroups, setOpenGroups] = useState<Record<number, boolean>>({});
     const [collapsed, setCollapsed] = useState<boolean>(() => {
         if (typeof window === 'undefined') return false;
         return window.localStorage.getItem('gopilot-sidebar-collapsed') === '1';
@@ -94,7 +36,7 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
     const page = usePage();
     const {
         prefix = '/admin',
-        version = '0.1.4',
+        version = '0.1.12',
         branding,
         adminMenu = [],
         breadNav = [],
@@ -104,7 +46,7 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
 
     const appName = branding?.title || 'GoPilot';
     const sidebarBg = branding?.sidebarColor || '#0B0D11';
-    const currentPath = page.url.split('?')[0];
+    const currentPath = page.url.split('?')[0].replace(/\/+$/, '') || '/';
 
     useEffect(() => {
         if (branding?.primaryColor) {
@@ -112,6 +54,23 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
             document.documentElement.style.setProperty('--color-primary', branding.primaryColor);
         }
     }, [branding?.primaryColor]);
+
+    // Voyager-style customizable loader during Inertia page transitions (debounced 120ms to prevent flicker)
+    useEffect(() => {
+        let timer: ReturnType<typeof setTimeout> | null = null;
+        const removeStart = router.on('start', () => {
+            timer = setTimeout(() => setNavLoading(true), 120);
+        });
+        const removeFinish = router.on('finish', () => {
+            if (timer) clearTimeout(timer);
+            setNavLoading(false);
+        });
+        return () => {
+            if (timer) clearTimeout(timer);
+            removeStart();
+            removeFinish();
+        };
+    }, []);
 
     const toggleCollapse = () => {
         setCollapsed((prev) => {
@@ -127,13 +86,21 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
         (typeof flash?.status === 'string' && flash.status) ||
         null;
 
-    const isActive = (href: string) =>
-        currentPath === href || (href !== prefix && currentPath.startsWith(href + '/'));
+    const isActive = (href: string) => {
+        const clean = href.replace(/\/+$/, '') || '/';
+        return currentPath === clean || (clean !== prefix && currentPath.startsWith(clean + '/'));
+    };
 
-    const linkedUrls = new Set(adminMenu.map((m) => m.url));
-    const extraBread = breadNav.filter((dt) => !linkedUrls.has(`${prefix}/r/${dt.slug}`));
+    // Recursively collect all URLs in adminMenu (including nested children) and avoid duplicating core built-in pages like Users
+    const linkedUrls = collectMenuURLs(adminMenu);
+    const extraBread = breadNav.filter((dt) => {
+        const breadURL = `${prefix}/r/${dt.slug}`;
+        const directURL = `${prefix}/${dt.slug}`;
+        if (linkedUrls.has(breadURL) || linkedUrls.has(directURL)) return false;
+        if (dt.slug === 'users' && linkedUrls.has(`${prefix}/users`)) return false;
+        return true;
+    });
 
-    // Voyager-style breadcrumbs from current URL path
     const relSegments = currentPath
         .replace(prefix, '')
         .split('/')
@@ -143,27 +110,58 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
 
     const renderMenuItem = (item: MenuNode) => {
         const active = isActive(item.url);
+        const hasChildren = Boolean(item.children && item.children.length > 0);
+        const childActive = hasChildren && item.children!.some((c) => isActive(c.url));
+        const isGroupOpen = openGroups[item.id] ?? childActive;
+
         return (
             <div key={item.id}>
-                <Link
-                    href={item.url}
-                    target={item.target === '_blank' ? '_blank' : undefined}
-                    title={collapsed ? item.title : undefined}
-                    onClick={() => setSidebarOpen(false)}
-                    className={`flex items-center gap-3 rounded-2xl px-3 py-2 text-sm font-semibold transition ${
-                        collapsed ? 'justify-center px-2' : ''
-                    } ${
-                        active
-                            ? 'bg-white/12 text-white shadow-xs'
-                            : 'text-zinc-400 hover:bg-white/5 hover:text-white'
-                    }`}
-                >
-                    <GoPilotIcon icon={item.icon_class} />
-                    {!collapsed && <span className="truncate">{item.title}</span>}
-                </Link>
-                {!collapsed && item.children && item.children.length > 0 && (
-                    <div className="mt-1 ml-5 space-y-1 border-l border-white/10 pl-3">
-                        {item.children.map(renderMenuItem)}
+                <div className="flex items-center">
+                    <Link
+                        href={item.url}
+                        target={item.target === '_blank' ? '_blank' : undefined}
+                        title={collapsed ? item.title : undefined}
+                        onClick={() => setSidebarOpen(false)}
+                        className={`group relative flex flex-1 items-center gap-3 rounded-2xl px-3 py-2 text-sm font-semibold transition ${
+                            collapsed ? 'justify-center px-2' : ''
+                        } ${
+                            active
+                                ? 'bg-white/12 text-white shadow-xs'
+                                : 'text-zinc-400 hover:bg-white/5 hover:text-white'
+                        }`}
+                    >
+                        {active && !collapsed && (
+                            <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-laravel" />
+                        )}
+                        <GoPilotIcon icon={item.icon_class} />
+                        {!collapsed && <span className="truncate">{item.title}</span>}
+                    </Link>
+
+                    {hasChildren && !collapsed && (
+                        <button
+                            type="button"
+                            onClick={() =>
+                                setOpenGroups((prev) => ({ ...prev, [item.id]: !isGroupOpen }))
+                            }
+                            aria-label="Toggle submenu"
+                            className="ml-1 cursor-pointer rounded-xl p-1.5 text-zinc-500 transition hover:bg-white/10 hover:text-white"
+                        >
+                            <svg
+                                className={`h-3.5 w-3.5 transition-transform ${isGroupOpen ? 'rotate-180' : ''}`}
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2.5"
+                            >
+                                <polyline points="6 9 12 15 18 9" />
+                            </svg>
+                        </button>
+                    )}
+                </div>
+
+                {hasChildren && !collapsed && isGroupOpen && (
+                    <div className="mt-1 ml-4 space-y-1 border-l border-white/10 pl-3">
+                        {item.children!.map(renderMenuItem)}
                     </div>
                 )}
             </div>
@@ -171,14 +169,15 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
     };
 
     const sidebarBody = (
-        <div className="flex min-h-full flex-col justify-between p-4 text-zinc-300">
+        <div className="flex min-h-full flex-col justify-between text-zinc-300">
             <div>
-                <div className={`flex items-center ${collapsed ? 'justify-center' : 'justify-between'} px-1 py-1`}>
+                {/* Top Brand Bar */}
+                <div className={`flex items-center ${collapsed ? 'justify-center px-2' : 'justify-between px-4'} pt-4 pb-3`}>
                     <Link href={prefix} className="inline-flex items-center gap-2.5 min-w-0">
                         {branding?.logoUrl ? (
                             <img src={branding.logoUrl} alt={appName} className="h-9 w-9 shrink-0 rounded-xl object-cover" />
                         ) : (
-                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-laravel text-white">
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-laravel text-white shadow-md shadow-laravel/25">
                                 <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                                     <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
                                 </svg>
@@ -206,12 +205,43 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
                     </button>
                 </div>
 
-                <div className="mt-7 space-y-6">
+                {/* Voyager-style Sidebar User Profile Banner */}
+                {!collapsed && (
+                    <Link
+                        href={`${prefix}/profile`}
+                        className="bg-grid group relative mx-3 mt-1 block overflow-hidden rounded-2xl border border-white/10 p-3.5 transition hover:border-laravel/50"
+                    >
+                        {branding?.loginBgUrl && (
+                            <img
+                                src={branding.loginBgUrl}
+                                alt=""
+                                className="absolute inset-0 h-full w-full object-cover opacity-25 transition duration-500 group-hover:scale-105"
+                            />
+                        )}
+                        <div className="absolute inset-0 bg-gradient-to-r from-night/90 via-night/75 to-night/50" />
+                        <div className="relative z-10 flex items-center gap-3">
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-laravel text-sm font-extrabold text-white ring-2 ring-white/20">
+                                {userInitial}
+                            </span>
+                            <div className="min-w-0">
+                                <div className="truncate text-xs font-extrabold text-white">
+                                    {auth?.user?.name || 'Administrator'}
+                                </div>
+                                <div className="truncate font-mono text-[10px] text-zinc-400">
+                                    {auth?.user?.email}
+                                </div>
+                            </div>
+                        </div>
+                    </Link>
+                )}
+
+                {/* Navigation Sections */}
+                <div className="mt-5 space-y-5 px-3">
                     <div>
                         {!collapsed && (
                             <div className="flex items-center justify-between px-3">
                                 <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-zinc-500">
-                                    Admin Menu
+                                    Navigation
                                 </p>
                                 <Link
                                     href={`${prefix}/menus`}
@@ -234,19 +264,23 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
                             <nav className="mt-2 space-y-1">
                                 {extraBread.map((dt) => {
                                     const href = `${prefix}/r/${dt.slug}`;
+                                    const active = isActive(href);
                                     return (
                                         <Link
                                             key={dt.id}
                                             href={href}
                                             title={collapsed ? dt.display_name_plural : undefined}
-                                            className={`flex items-center gap-3 rounded-2xl px-3 py-2 text-sm font-semibold transition ${
+                                            className={`relative flex items-center gap-3 rounded-2xl px-3 py-2 text-sm font-semibold transition ${
                                                 collapsed ? 'justify-center px-2' : ''
                                             } ${
-                                                isActive(href)
+                                                active
                                                     ? 'bg-white/12 text-white'
                                                     : 'text-zinc-400 hover:bg-white/5 hover:text-white'
                                             }`}
                                         >
+                                            {active && !collapsed && (
+                                                <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-laravel" />
+                                            )}
                                             <GoPilotIcon icon={dt.icon} />
                                             {!collapsed && <span className="truncate">{dt.display_name_plural}</span>}
                                         </Link>
@@ -259,19 +293,7 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
             </div>
 
             {!collapsed && (
-                <div className="mt-8 border-t border-white/10 pt-4">
-                    <Link
-                        href={`${prefix}/profile`}
-                        className="mb-3 flex items-center gap-2.5 rounded-2xl px-2 py-1.5 transition hover:bg-white/5"
-                    >
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-laravel text-xs font-extrabold text-white">
-                            {userInitial}
-                        </span>
-                        <div className="min-w-0">
-                            <div className="truncate text-xs font-bold text-white">{auth?.user?.name || 'Admin'}</div>
-                            <div className="truncate font-mono text-[10px] text-zinc-400">{auth?.user?.email}</div>
-                        </div>
-                    </Link>
+                <div className="mt-6 border-t border-white/10 p-4">
                     <div className="flex items-center gap-2">
                         <a
                             href="/"
@@ -279,7 +301,7 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
                             rel="noreferrer"
                             className="flex-1 rounded-full border border-white/15 px-3 py-1.5 text-center text-xs font-semibold text-zinc-300 transition hover:border-white/30 hover:text-white"
                         >
-                            View Site
+                            View Site ↗
                         </a>
                         <button
                             type="button"
@@ -296,6 +318,8 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
 
     return (
         <div className="min-h-screen bg-paper text-zinc-900 dark:bg-night dark:text-zinc-100">
+            <GoPilotLoader loaderUrl={branding?.loaderUrl} visible={navLoading} />
+
             {/* Desktop Sidebar */}
             <aside
                 style={{ backgroundColor: sidebarBg }}
@@ -324,7 +348,6 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
                 <header className="sticky top-0 z-20 border-b border-zinc-200/80 bg-paper/90 backdrop-blur-md dark:border-white/10 dark:bg-night/90">
                     <div className="flex items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
                         <div className="flex items-center gap-3 min-w-0">
-                            {/* Mobile open button */}
                             <button
                                 type="button"
                                 onClick={() => setSidebarOpen(true)}
@@ -338,7 +361,6 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
                                 </svg>
                             </button>
 
-                            {/* Desktop collapse hamburger (Voyager style) */}
                             <button
                                 type="button"
                                 onClick={toggleCollapse}
@@ -353,7 +375,6 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
                             </button>
 
                             <div className="min-w-0">
-                                {/* Voyager Breadcrumbs */}
                                 <nav className="flex items-center gap-1.5 font-mono text-[11px] text-zinc-500">
                                     <Link href={prefix} className="font-semibold hover:text-laravel">
                                         Dashboard
@@ -380,7 +401,6 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
                             {actions}
                             <ThemeToggle />
 
-                            {/* Voyager Top-Right Profile Dropdown */}
                             <div className="relative">
                                 <button
                                     type="button"

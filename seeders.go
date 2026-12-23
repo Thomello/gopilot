@@ -173,6 +173,7 @@ func seedSettings(ctx context.Context, cfg Config) error {
 		{Key: "admin.sidebar_color", DisplayName: "Sidebar Color", Value: strPtr(cfg.SidebarColor), Type: "color", Order: 4, Group: "Admin"},
 		{Key: "admin.icon_image", DisplayName: "Admin Icon Image", Value: strPtr(""), Type: "image", Order: 5, Group: "Admin"},
 		{Key: "admin.bg_image", DisplayName: "Admin Login Background", Value: strPtr(""), Type: "image", Order: 6, Group: "Admin"},
+		{Key: "admin.loader", DisplayName: "Admin Loader", Value: strPtr(""), Type: "image", Order: 7, Group: "Admin"},
 	}
 
 	for i := range defaults {

@@ -5,6 +5,7 @@ export interface Branding {
     sidebarColor: string;
     logoUrl: string;
     loginBgUrl: string;
+    loaderUrl?: string;
 }
 
 export interface MenuNode {

@@ -27,6 +27,7 @@ type Branding struct {
 	SidebarColor string `json:"sidebarColor"`
 	LogoURL      string `json:"logoUrl"`
 	LoginBgURL   string `json:"loginBgUrl"`
+	LoaderURL    string `json:"loaderUrl"`
 }
 
 // DimmerCard represents a Voyager-style visual dashboard card.
@@ -98,6 +99,7 @@ func (e *Engine) BrandingFromSettings(s map[string]string) Branding {
 		SidebarColor: get("admin.sidebar_color", e.Config.SidebarColor),
 		LogoURL:      get("admin.icon_image", get("site.logo", "")),
 		LoginBgURL:   get("admin.bg_image", ""),
+		LoaderURL:    get("admin.loader", ""),
 	}
 }
 
