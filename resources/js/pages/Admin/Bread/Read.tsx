@@ -1,6 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 
-import AdminLayout from '../../layouts/AdminLayout';
+import AdminLayout from '../../../layouts/AdminLayout';
 
 interface DataRow {
     id: number;

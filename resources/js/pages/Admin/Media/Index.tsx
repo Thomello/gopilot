@@ -1,7 +1,7 @@
 import { Head } from '@inertiajs/react';
 
-import MediaManager from '../../components/MediaManager';
-import AdminLayout from '../../layouts/AdminLayout';
+import MediaManager from '../../../components/MediaManager';
+import AdminLayout from '../../../layouts/AdminLayout';
 
 export default function MediaIndex({ prefix }: { prefix: string }) {
     return (

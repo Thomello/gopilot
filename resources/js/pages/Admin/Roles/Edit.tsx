@@ -1,7 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 
-import AdminLayout from '../../layouts/AdminLayout';
-import type { PermissionGroup } from '../../types/gopilot';
+import AdminLayout from '../../../layouts/AdminLayout';
+import type { PermissionGroup } from '../../../types/gopilot';
 
 interface RoleEditProps {
     prefix: string;

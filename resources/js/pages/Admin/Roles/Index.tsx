@@ -1,7 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 
-import AdminLayout from '../../layouts/AdminLayout';
-import type { RoleSummary } from '../../types/gopilot';
+import AdminLayout from '../../../layouts/AdminLayout';
+import type { RoleSummary } from '../../../types/gopilot';
 
 interface RolesIndexProps {
     prefix: string;
