@@ -244,15 +244,32 @@ export default function SettingsIndex({ prefix, groups, showDevTips }: SettingsI
                                     <input
                                         type="color"
                                         value={values[s.key] || '#E84E31'}
-                                        onChange={(e) => setValues((p) => ({ ...p, [s.key]: e.target.value }))}
+                                        onChange={(e) => {
+                                            const val = e.target.value;
+                                            setValues((p) => ({ ...p, [s.key]: val }));
+                                            if (s.key === 'admin.primary_color') {
+                                                document.documentElement.style.setProperty('--color-laravel', val);
+                                                document.documentElement.style.setProperty('--color-primary', val);
+                                            }
+                                        }}
                                         className="h-10 w-14 cursor-pointer rounded-xl border border-zinc-300 bg-transparent p-1 dark:border-white/15"
                                     />
                                     <input
                                         type="text"
                                         value={values[s.key] || ''}
-                                        onChange={(e) => setValues((p) => ({ ...p, [s.key]: e.target.value }))}
+                                        onChange={(e) => {
+                                            const val = e.target.value;
+                                            setValues((p) => ({ ...p, [s.key]: val }));
+                                            if (s.key === 'admin.primary_color' && /^#[0-9a-fA-F]{6}$/.test(val)) {
+                                                document.documentElement.style.setProperty('--color-laravel', val);
+                                                document.documentElement.style.setProperty('--color-primary', val);
+                                            }
+                                        }}
                                         className="input-field mt-0 max-w-44 font-mono"
                                     />
+                                    {s.key === 'admin.primary_color' && (
+                                        <span className="font-mono text-[11px] text-zinc-400">Live preview active</span>
+                                    )}
                                 </div>
                             ) : s.type === 'image' || s.type === 'file' ? (
                                 <div className="mt-2.5 space-y-3">

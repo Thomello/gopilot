@@ -195,13 +195,21 @@ export default function DatabaseIndex({ prefix, tables }: DatabaseIndexProps) {
                                         {viewTable.name}
                                     </h3>
                                 </div>
-                                <button
-                                    type="button"
-                                    onClick={() => setViewTable(null)}
-                                    className="cursor-pointer text-xs font-bold text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
-                                >
-                                    Close
-                                </button>
+                                <div className="flex items-center gap-2">
+                                    <a
+                                        href={`${prefix}/database/${viewTable.name}/export`}
+                                        className="btn-secondary py-1.5 text-xs"
+                                    >
+                                        Export JSON
+                                    </a>
+                                    <button
+                                        type="button"
+                                        onClick={() => setViewTable(null)}
+                                        className="cursor-pointer text-xs font-bold text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
+                                    >
+                                        Close
+                                    </button>
+                                </div>
                             </div>
                             <div className="max-h-[60vh] overflow-auto">
                                 {loadingView ? (

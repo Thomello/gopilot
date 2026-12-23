@@ -53,7 +53,7 @@ func (e *Engine) handleAttemptLogin(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	limit := rate.PerMinute(10)
+	limit := rate.PerMinute(5)
 	key := "gopilot-login:" + strings.ToLower(form.Email) + "|" + r.IPNetwork()
 	if _, err := rate.Check(r, key, limit); err != nil {
 		if tooMany, ok := errors.AsType[*rate.TooManyAttemptsError](err); ok {
@@ -78,10 +78,12 @@ func (e *Engine) handleAttemptLogin(r *web.Request) *web.Response {
 	}
 
 	_ = rate.Clear(r, key)
+	_ = e.RecordAudit(r, "auth.login", "auth", "", r.IP(), map[string]any{"email": form.Email})
 	return web.Redirect(e.Config.Prefix)
 }
 
 func (e *Engine) handleLogout(r *web.Request) *web.Response {
+	_ = e.RecordAudit(r, "auth.logout", "auth", "", r.IP(), nil)
 	if err := auth.Logout(r); err != nil {
 		return web.Fail(err)
 	}

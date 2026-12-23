@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 
 export interface MediaItem {
     name: string;
@@ -63,6 +64,8 @@ export default function MediaManager({ prefix, selectionMode = 'none', onSelect 
     const [showDeleteModal, setShowDeleteModal] = useState(false);
 
     const [showCropModal, setShowCropModal] = useState(false);
+    const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+    const [copiedUrl, setCopiedUrl] = useState(false);
     const [cropX, setCropX] = useState(0);
     const [cropY, setCropY] = useState(0);
     const [cropW, setCropW] = useState(300);
@@ -411,6 +414,10 @@ export default function MediaManager({ prefix, selectionMode = 'none', onSelect 
                                         onDoubleClick={() => {
                                             if (item.type === 'folder') {
                                                 setFolder(item.relative_path);
+                                            } else if (isImage) {
+                                                const imgs = visibleFiles.filter((f) => f.type.startsWith('image/'));
+                                                const idx = imgs.findIndex((f) => f.relative_path === item.relative_path);
+                                                if (idx >= 0) setLightboxIdx(idx);
                                             }
                                         }}
                                         className={`flex cursor-pointer flex-col items-center rounded-2xl border p-2.5 text-center transition ${
@@ -656,6 +663,87 @@ export default function MediaManager({ prefix, selectionMode = 'none', onSelect 
                     </div>
                 </div>
             )}
+
+            {/* Full-Screen Image Lightbox (Double-click any image) */}
+            {lightboxIdx !== null &&
+                typeof document !== 'undefined' &&
+                (() => {
+                    const imgs = visibleFiles.filter((f) => f.type.startsWith('image/'));
+                    const current = imgs[lightboxIdx];
+                    if (!current) return null;
+                    return createPortal(
+                        <div
+                            className="fixed inset-0 z-[110] flex flex-col bg-black/90 p-4 backdrop-blur-sm"
+                            onClick={() => setLightboxIdx(null)}
+                        >
+                            <div
+                                className="flex items-center justify-between gap-4 px-2 py-2 text-xs text-white"
+                                onClick={(e) => e.stopPropagation()}
+                            >
+                                <div className="min-w-0">
+                                    <div className="truncate font-bold">{current.name}</div>
+                                    <div className="font-mono text-[11px] text-zinc-400">
+                                        {lightboxIdx + 1} / {imgs.length} · {formatBytes(current.size)}
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            void navigator.clipboard?.writeText(current.path);
+                                            setCopiedUrl(true);
+                                            setTimeout(() => setCopiedUrl(false), 1500);
+                                        }}
+                                        className="cursor-pointer rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-white/20"
+                                    >
+                                        {copiedUrl ? 'Copied ✓' : 'Copy URL'}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setLightboxIdx(null)}
+                                        className="cursor-pointer rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-600"
+                                    >
+                                        Close ×
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div className="relative flex flex-1 items-center justify-center overflow-hidden">
+                                {imgs.length > 1 && (
+                                    <button
+                                        type="button"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            setLightboxIdx((lightboxIdx - 1 + imgs.length) % imgs.length);
+                                        }}
+                                        className="absolute left-3 z-10 cursor-pointer rounded-full bg-white/15 px-4 py-2.5 text-lg font-bold text-white hover:bg-white/30"
+                                    >
+                                        ‹
+                                    </button>
+                                )}
+                                <img
+                                    src={current.path}
+                                    alt={current.name}
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="max-h-[82vh] max-w-[90vw] rounded-2xl object-contain shadow-2xl"
+                                />
+                                {imgs.length > 1 && (
+                                    <button
+                                        type="button"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            setLightboxIdx((lightboxIdx + 1) % imgs.length);
+                                        }}
+                                        className="absolute right-3 z-10 cursor-pointer rounded-full bg-white/15 px-4 py-2.5 text-lg font-bold text-white hover:bg-white/30"
+                                    >
+                                        ›
+                                    </button>
+                                )}
+                            </div>
+                        </div>,
+                        document.body,
+                    );
+                })()}
 
             {/* Crop Image Modal with Interactive Drag-to-Crop */}
             {showCropModal && singleSelected && (

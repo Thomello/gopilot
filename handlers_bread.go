@@ -375,9 +375,52 @@ func (e *Engine) handleBreadRestore(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	e.RecordAudit(r, "bread.restore", dt.Name, id, r.IP(), nil)
 	_ = e.Events.Dispatch(r, events.BreadDataRestored, dt, map[string]any{"id": id})
 	inertia.Flash(r, "toast", fmt.Sprintf("%s restored.", dt.DisplayNameSingular))
 	return web.Redirect(e.Config.Prefix + "/r/" + dt.Slug)
+}
+
+func (e *Engine) handleBreadDuplicate(r *web.Request) *web.Response {
+	dt, rows, err := bread.LoadDataType(r, r.PathValue("slug"))
+	if err != nil {
+		return web.Abort(http.StatusNotFound)
+	}
+	if !e.canBread(r, "add", dt, nil) {
+		return web.Abort(http.StatusForbidden)
+	}
+
+	origID := r.PathValue("id")
+	record, err := bread.Read(r, dt, rows, origID)
+	if err != nil {
+		return web.Abort(http.StatusNotFound)
+	}
+
+	clone := map[string]any{}
+	for _, row := range rows {
+		if !row.Add || row.Field == "id" || row.Field == "created_at" || row.Field == "updated_at" || row.Field == "deleted_at" || row.Type == "password" {
+			continue
+		}
+		v, ok := record[row.Field]
+		if !ok || v == nil {
+			continue
+		}
+		if (row.Field == "slug" || row.Field == "email") && fmt.Sprint(v) != "" {
+			clone[row.Field] = fmt.Sprintf("%s-copy-%d", fmt.Sprint(v), len(origID))
+		} else if (row.Field == "title" || row.Field == "name") && fmt.Sprint(v) != "" {
+			clone[row.Field] = fmt.Sprint(v) + " (Copy)"
+		} else {
+			clone[row.Field] = v
+		}
+	}
+
+	newID, err := bread.Create(r, dt, rows, clone)
+	if err != nil {
+		return web.Fail(err)
+	}
+	_ = e.RecordAudit(r, "bread.duplicate", dt.Name, strconv.FormatInt(newID, 10), r.IP(), map[string]any{"source_id": origID})
+	inertia.Flash(r, "toast", fmt.Sprintf("%s duplicated. You can now edit the copy.", dt.DisplayNameSingular))
+	return web.Redirect(fmt.Sprintf("%s/r/%s/%d/edit", e.Config.Prefix, dt.Slug, newID))
 }
 
 func (e *Engine) handleBreadOrderUpdate(r *web.Request) *web.Response {

@@ -204,6 +204,7 @@ export default function BreadForm({
                             >
                                 <FormFieldRenderer
                                     prefix={prefix}
+                                    slug={dataType.slug}
                                     row={row}
                                     value={getFieldValue(row.field)}
                                     onChange={(val) => setFieldValue(row.field, val)}

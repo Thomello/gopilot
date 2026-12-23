@@ -9,6 +9,7 @@ interface DataRow {
     type: string;
     display_name: string;
     browse: boolean;
+    details?: string | null;
 }
 
 interface BrowseProps {
@@ -32,6 +33,7 @@ interface BrowseProps {
         usesSoftDeletes: boolean;
     };
     search: string;
+    filters?: Record<string, string>;
     orderBy?: string;
     sortOrder?: string;
     showSoftDeleted: boolean;
@@ -50,6 +52,7 @@ export default function BreadBrowse({
     dataRows,
     result,
     search,
+    filters = {},
     orderBy = '',
     sortOrder = '',
     showSoftDeleted,
@@ -67,9 +70,14 @@ export default function BreadBrowse({
     const [savingOrder, setSavingOrder] = useState(false);
 
     const browseRows = dataRows.filter((r) => r.browse);
+    const filterableRows = browseRows.filter((r) => r.type === 'checkbox' || r.type === 'select_dropdown');
     const records = result.rows || [];
 
     const navigateWith = (overrides: Record<string, string | number | undefined>) => {
+        const filterParams: Record<string, string | undefined> = {};
+        for (const [k, v] of Object.entries(filters)) {
+            if (v) filterParams[`filter_${k}`] = v;
+        }
         router.get(
             `${prefix}/r/${dataType.slug}`,
             {
@@ -77,6 +85,7 @@ export default function BreadBrowse({
                 order_by: orderBy || undefined,
                 sort_order: sortOrder || undefined,
                 showSoftDeleted: showSoftDeleted ? '1' : undefined,
+                ...filterParams,
                 ...overrides,
             },
             { preserveState: true, replace: true },
@@ -261,13 +270,46 @@ export default function BreadBrowse({
                             )}
                         </div>
 
-                        <form onSubmit={submitSearch} className="flex items-center gap-2">
+                        <form onSubmit={submitSearch} className="flex flex-wrap items-center gap-2">
+                            {filterableRows.map((row) => {
+                                let opts: Record<string, string> = {};
+                                if (row.type === 'checkbox') {
+                                    opts = { '1': 'Yes', '0': 'No' };
+                                } else if (row.details) {
+                                    try {
+                                        const parsed = JSON.parse(row.details) as { options?: Record<string, string> };
+                                        opts = parsed.options || {};
+                                    } catch {
+                                        opts = {};
+                                    }
+                                }
+                                return (
+                                    <select
+                                        key={row.id}
+                                        value={filters[row.field] || ''}
+                                        onChange={(e) =>
+                                            navigateWith({
+                                                [`filter_${row.field}`]: e.target.value || undefined,
+                                                page: 1,
+                                            })
+                                        }
+                                        className="input-field mt-0 w-auto py-1.5 text-xs"
+                                    >
+                                        <option value="">All {row.display_name}</option>
+                                        {Object.entries(opts).map(([k, lbl]) => (
+                                            <option key={k} value={k}>
+                                                {lbl}
+                                            </option>
+                                        ))}
+                                    </select>
+                                );
+                            })}
                             <input
                                 type="search"
                                 value={q}
                                 onChange={(e) => setQ(e.target.value)}
                                 placeholder={`Search ${dataType.display_name_plural.toLowerCase()}...`}
-                                className="input-field mt-0 w-56 py-1.5 text-xs"
+                                className="input-field mt-0 w-52 py-1.5 text-xs"
                             />
                             <button type="submit" className="btn-secondary py-1.5 text-xs">
                                 Search
@@ -343,6 +385,16 @@ export default function BreadBrowse({
                                                         >
                                                             Edit
                                                         </Link>
+                                                    )}
+                                                    {can.add && !isTrashed && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => router.post(`${prefix}/r/${dataType.slug}/${idStr}/duplicate`)}
+                                                            className="btn-ghost py-1 text-xs"
+                                                            title="Duplicate record"
+                                                        >
+                                                            Copy
+                                                        </button>
                                                     )}
                                                     {can.delete && isTrashed && (
                                                         <button

@@ -18,6 +18,7 @@ interface RelationOption {
 
 interface FormFieldProps {
     prefix?: string;
+    slug?: string;
     row: DataRow;
     value: unknown;
     onChange: (val: unknown) => void;
@@ -289,6 +290,7 @@ function MarkdownEditor({
 
 export default function FormFieldRenderer({
     prefix = '/admin',
+    slug = '',
     row,
     value,
     onChange,
@@ -615,18 +617,14 @@ export default function FormFieldRenderer({
 
             case 'relationship':
                 return (
-                    <select
+                    <SearchableRelationSelect
+                        prefix={prefix}
+                        slug={slug}
+                        field={row.field}
                         value={String(value ?? '')}
-                        onChange={(e) => onChange(e.target.value)}
-                        className="input-field"
-                    >
-                        <option value="">None</option>
-                        {relationOptions.map((opt) => (
-                            <option key={String(opt.id)} value={String(opt.id)}>
-                                {opt.label}
-                            </option>
-                        ))}
-                    </select>
+                        initialOptions={relationOptions}
+                        onChange={(v) => onChange(v)}
+                    />
                 );
 
             default:
@@ -655,6 +653,78 @@ export default function FormFieldRenderer({
             {renderInput()}
             {error && <p className="mt-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400">{error}</p>}
             {description && <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{description}</p>}
+        </div>
+    );
+}
+
+function SearchableRelationSelect({
+    prefix,
+    slug,
+    field,
+    value,
+    initialOptions,
+    onChange,
+}: {
+    prefix: string;
+    slug: string;
+    field: string;
+    value: string;
+    initialOptions: RelationOption[];
+    onChange: (val: string) => void;
+}) {
+    const [search, setSearch] = useState('');
+    const [options, setOptions] = useState<RelationOption[]>(initialOptions);
+    const [loading, setLoading] = useState(false);
+
+    useEffect(() => {
+        setOptions(initialOptions);
+    }, [initialOptions]);
+
+    useEffect(() => {
+        if (!slug || !search.trim()) {
+            setOptions(initialOptions);
+            return;
+        }
+        const timer = setTimeout(() => {
+            setLoading(true);
+            fetch(`${prefix}/r/${slug}/relation?type=${encodeURIComponent(field)}&search=${encodeURIComponent(search.trim())}`)
+                .then((res) => (res.ok ? res.json() : { results: initialOptions }))
+                .then((data: { results?: RelationOption[] }) => {
+                    if (Array.isArray(data.results)) setOptions(data.results);
+                })
+                .catch(() => {})
+                .finally(() => setLoading(false));
+        }, 200);
+        return () => clearTimeout(timer);
+    }, [search, slug, prefix, field, initialOptions]);
+
+    const filtered = search.trim()
+        ? options.filter((o) => o.label.toLowerCase().includes(search.trim().toLowerCase()) || String(o.id) === value)
+        : options;
+
+    return (
+        <div className="mt-1.5 space-y-1.5">
+            {initialOptions.length > 8 && (
+                <input
+                    type="search"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder={loading ? 'Searching...' : 'Filter related options...'}
+                    className="input-field mt-0 py-1.5 text-xs"
+                />
+            )}
+            <select
+                value={value}
+                onChange={(e) => onChange(e.target.value)}
+                className="input-field mt-0"
+            >
+                <option value="">None</option>
+                {filtered.map((opt) => (
+                    <option key={String(opt.id)} value={String(opt.id)}>
+                        {opt.label}
+                    </option>
+                ))}
+            </select>
         </div>
     );
 }

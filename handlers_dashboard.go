@@ -218,6 +218,30 @@ func (e *Engine) handleDashboard(r *web.Request) *web.Response {
 
 	recentAudit, _ := model.Query[models.AuditLog]().OrderByDesc("id").Limit(6).Get(r)
 
+	// 7-day admin activity trend for Dashboard SVG chart
+	type activityPoint struct {
+		Label string `json:"label"`
+		Date  string `json:"date"`
+		Count int    `json:"count"`
+	}
+	dayCounts := map[string]int{}
+	allRecentAudit, _ := model.Query[models.AuditLog]().OrderByDesc("id").Limit(300).Get(r)
+	for _, a := range allRecentAudit {
+		d := a.CreatedAt.Format("2006-01-02")
+		dayCounts[d]++
+	}
+	now := time.Now()
+	chart := make([]activityPoint, 7)
+	for i := 0; i < 7; i++ {
+		day := now.AddDate(0, 0, -(6 - i))
+		dateStr := day.Format("2006-01-02")
+		chart[i] = activityPoint{
+			Label: day.Format("Mon"),
+			Date:  dateStr,
+			Count: dayCounts[dateStr],
+		}
+	}
+
 	props["dimmers"] = dimmers
 	props["stats"] = map[string]int64{
 		"users":  usersCount,
@@ -227,6 +251,7 @@ func (e *Engine) handleDashboard(r *web.Request) *web.Response {
 	}
 	props["recentUsers"] = recentUsers
 	props["recentAudit"] = recentAudit
+	props["activityChart"] = chart
 
 	return inertia.Render("Admin/Dashboard", props)
 }

@@ -1,9 +1,12 @@
 package gopilot
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 
+	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
@@ -79,9 +82,68 @@ func (e *Engine) handleDatabaseStore(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	_ = e.RecordAudit(r, "database.create", "database", spec.Name, r.IP(), nil)
 	_ = e.Events.Dispatch(r, events.TableAdded, spec.Name)
 	inertia.Flash(r, "toast", fmt.Sprintf("Table %q created successfully.", spec.Name))
 	return web.Redirect(e.Config.Prefix + "/database")
+}
+
+func (e *Engine) handleDatabaseExport(r *web.Request) *web.Response {
+	table := r.PathValue("table")
+	if e.IsHiddenTable(table) {
+		return web.Abort(http.StatusForbidden)
+	}
+	spec, err := gpschema.InspectTable(r, table)
+	if err != nil {
+		return web.Abort(http.StatusNotFound)
+	}
+
+	rows, err := db.From(r).QueryContext(r, "SELECT * FROM "+table+" LIMIT 2000")
+	if err != nil {
+		return web.Fail(err)
+	}
+	defer rows.Close()
+
+	cols, _ := rows.Columns()
+	data := make([]map[string]any, 0)
+	for rows.Next() {
+		vals := make([]any, len(cols))
+		ptrs := make([]any, len(cols))
+		for i := range vals {
+			ptrs[i] = &vals[i]
+		}
+		if err := rows.Scan(ptrs...); err != nil {
+			continue
+		}
+		rec := make(map[string]any, len(cols))
+		for i, col := range cols {
+			if strings.Contains(strings.ToLower(col), "password") {
+				rec[col] = "[REDACTED]"
+				continue
+			}
+			if b, ok := vals[i].([]byte); ok {
+				rec[col] = string(b)
+			} else {
+				rec[col] = vals[i]
+			}
+		}
+		data = append(data, rec)
+	}
+
+	payload, err := json.MarshalIndent(map[string]any{
+		"table":   table,
+		"columns": spec.Columns,
+		"count":   len(data),
+		"rows":    data,
+	}, "", "  ")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	_ = e.RecordAudit(r, "database.export", "database", table, r.IP(), map[string]any{"rows": len(data)})
+	return web.Text(string(payload)).
+		WithHeader("Content-Type", "application/json; charset=utf-8").
+		WithHeader("Content-Disposition", fmt.Sprintf(`attachment; filename="%s.json"`, table))
 }
 
 func (e *Engine) handleDatabaseShow(r *web.Request) *web.Response {
@@ -126,6 +188,7 @@ func (e *Engine) handleDatabaseUpdate(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	_ = e.RecordAudit(r, "database.update", "database", spec.Name, r.IP(), nil)
 	_ = e.Events.Dispatch(r, events.TableUpdated, spec.Name)
 	inertia.Flash(r, "toast", fmt.Sprintf("Table %q updated successfully.", spec.Name))
 	return web.Redirect(e.Config.Prefix + "/database")
@@ -139,6 +202,7 @@ func (e *Engine) handleDatabaseDestroy(r *web.Request) *web.Response {
 	if err := gpschema.DropTable(r, table); err != nil {
 		return web.Fail(err)
 	}
+	_ = e.RecordAudit(r, "database.drop", "database", table, r.IP(), nil)
 
 	_ = e.Events.Dispatch(r, events.TableDeleted, table)
 	inertia.Flash(r, "toast", fmt.Sprintf("Table %q dropped.", table))

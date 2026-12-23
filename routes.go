@@ -49,6 +49,7 @@ func (e *Engine) registerRoutes(route *routing.Router, _ *config.Config) {
 			r.Get(prefix+"/database/create", e.handleDatabaseCreate).Name("gopilot.database.create")
 			r.Post(prefix+"/database", e.handleDatabaseStore).Name("gopilot.database.store")
 			r.Get(prefix+"/database/{table}", e.handleDatabaseShow).Name("gopilot.database.show")
+			r.Get(prefix+"/database/{table}/export", e.handleDatabaseExport).Name("gopilot.database.export")
 			r.Get(prefix+"/database/{table}/edit", e.handleDatabaseEdit).Name("gopilot.database.edit")
 			r.Put(prefix+"/database/{table}", e.handleDatabaseUpdate).Name("gopilot.database.update")
 			r.Delete(prefix+"/database/{table}", e.handleDatabaseDestroy).Name("gopilot.database.destroy")
@@ -76,6 +77,7 @@ func (e *Engine) registerRoutes(route *routing.Router, _ *config.Config) {
 		admin.Patch(prefix+"/r/{slug}/{id}", e.handleBreadUpdate)
 		admin.Delete(prefix+"/r/{slug}/{id}", e.handleBreadDestroy).Name("gopilot.r.destroy")
 		admin.Post(prefix+"/r/{slug}/{id}/restore", e.handleBreadRestore).Name("gopilot.r.restore")
+		admin.Post(prefix+"/r/{slug}/{id}/duplicate", e.handleBreadDuplicate).Name("gopilot.r.duplicate")
 
 		// Menus Builder
 		admin.Middleware(e.RequirePermission("browse_menus")).Group(func(r *routing.Router) {

@@ -16,6 +16,7 @@ interface DashboardProps {
     };
     recentUsers?: Array<{ id: number; name: string; email: string; created_at: string }>;
     recentAudit?: Array<{ id: number; action: string; resource: string; created_at: string }>;
+    activityChart?: Array<{ label: string; date: string; count: number }>;
 }
 
 export default function AdminDashboard({
@@ -24,6 +25,7 @@ export default function AdminDashboard({
     stats,
     recentUsers = [],
     recentAudit = [],
+    activityChart = [],
 }: DashboardProps) {
     const [showAddCard, setShowAddCard] = useState(false);
     const [removeTarget, setRemoveTarget] = useState<DimmerCard | null>(null);
@@ -218,6 +220,54 @@ export default function AdminDashboard({
                         </Link>
                     ))}
                 </div>
+
+                {/* 7-Day Admin Activity Trend Chart (Lightweight Inline SVG) */}
+                {activityChart.length > 0 && (
+                    <div className="surface mt-6 p-6">
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <h3 className="text-sm font-extrabold text-zinc-900 dark:text-zinc-50">
+                                    7-Day Admin Activity
+                                </h3>
+                                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                                    Recorded actions across BREAD, Users, Roles, Settings, and Compass.
+                                </p>
+                            </div>
+                            <span className="chip font-mono text-[11px]">
+                                {activityChart.reduce((sum, p) => sum + p.count, 0)} events
+                            </span>
+                        </div>
+                        <div className="mt-5 grid grid-cols-7 items-end gap-3 pt-2" style={{ height: '132px' }}>
+                            {(() => {
+                                const maxVal = Math.max(1, ...activityChart.map((p) => p.count));
+                                return activityChart.map((pt) => {
+                                    const pct = Math.max(8, Math.round((pt.count / maxVal) * 100));
+                                    return (
+                                        <div key={pt.date} className="group flex h-full flex-col items-center justify-end gap-1.5">
+                                            <span className="font-mono text-[10px] font-bold text-zinc-400 transition group-hover:text-laravel">
+                                                {pt.count}
+                                            </span>
+                                            <div className="flex w-full max-w-[44px] flex-1 items-end">
+                                                <div
+                                                    style={{ height: `${pct}%` }}
+                                                    title={`${pt.date}: ${pt.count} event(s)`}
+                                                    className={`w-full rounded-t-xl transition-all duration-300 ${
+                                                        pt.count > 0
+                                                            ? 'bg-gradient-to-t from-laravel to-laravel/70 group-hover:brightness-110'
+                                                            : 'bg-zinc-200/80 dark:bg-white/[0.07]'
+                                                    }`}
+                                                />
+                                            </div>
+                                            <span className="font-mono text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">
+                                                {pt.label}
+                                            </span>
+                                        </div>
+                                    );
+                                });
+                            })()}
+                        </div>
+                    </div>
+                )}
 
                 {/* Two-Column Live Overview: Recent Users + Recent Audit Activity */}
                 <div className="mt-6 grid gap-6 lg:grid-cols-2">
