@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
+	"go.laravel.com/validation"
 	"go.laravel.com/web"
 
 	"github.com/Thomello/gopilot/models"
@@ -29,6 +30,102 @@ type menuItemInput struct {
 type menuOrderNode struct {
 	ID       int64           `json:"id"`
 	Children []menuOrderNode `json:"children,omitempty"`
+}
+
+type quickDestination struct {
+	Label string `json:"label"`
+	URL   string `json:"url"`
+	Group string `json:"group"`
+	Icon  string `json:"icon"`
+}
+
+func (e *Engine) availableDestinations(ctx context.Context) []quickDestination {
+	p := e.Config.Prefix
+	dests := []quickDestination{
+		{Label: "Dashboard", URL: p, Group: "Admin Tools", Icon: "dashboard"},
+		{Label: "Media Manager", URL: p + "/media", Group: "Admin Tools", Icon: "image"},
+		{Label: "Users", URL: p + "/users", Group: "Admin Tools", Icon: "users"},
+		{Label: "Roles & Permissions", URL: p + "/roles", Group: "Admin Tools", Icon: "shield"},
+		{Label: "Menu Builder", URL: p + "/menus", Group: "Admin Tools", Icon: "menu"},
+		{Label: "Database Manager", URL: p + "/database", Group: "Admin Tools", Icon: "database"},
+		{Label: "BREAD Builder", URL: p + "/bread", Group: "Admin Tools", Icon: "layers"},
+		{Label: "Compass", URL: p + "/compass", Group: "Admin Tools", Icon: "compass"},
+		{Label: "Settings", URL: p + "/settings", Group: "Admin Tools", Icon: "settings"},
+		{Label: "My Profile", URL: p + "/profile", Group: "Admin Tools", Icon: "users"},
+		{Label: "Site Home (/)", URL: "/", Group: "Site", Icon: "link"},
+	}
+
+	dts, _ := model.Query[models.DataType]().OrderBy("display_name_plural").Get(ctx)
+	for _, dt := range dts {
+		ic := "layers"
+		if dt.Icon != nil && *dt.Icon != "" {
+			ic = *dt.Icon
+		}
+		dests = append(dests, quickDestination{
+			Label: dt.DisplayNamePlural + " (BREAD)",
+			URL:   p + "/r/" + dt.Slug,
+			Group: "BREAD Resources",
+			Icon:  ic,
+		})
+	}
+	return dests
+}
+
+// normalizeAndValidateMenuURL cleans accidental duplicate prefixes (e.g. /admin/admin/users)
+// and verifies internal admin links point to a real GoPilot tool or active BREAD slug.
+func (e *Engine) normalizeAndValidateMenuURL(ctx context.Context, rawURL string) (string, error) {
+	u := strings.TrimSpace(rawURL)
+	if u == "" || u == "#" {
+		return "#", nil
+	}
+	if strings.HasPrefix(u, "http://") || strings.HasPrefix(u, "https://") || strings.HasPrefix(u, "mailto:") {
+		return u, nil
+	}
+
+	// Ensure leading slash for internal paths
+	if !strings.HasPrefix(u, "/") {
+		u = "/" + u
+	}
+
+	// Collapse accidental duplicate prefix like /admin/admin/users -> /admin/users
+	p := e.Config.Prefix
+	dup := p + p + "/"
+	for strings.HasPrefix(u, dup) {
+		u = p + "/" + strings.TrimPrefix(u, dup)
+	}
+	u = strings.TrimRight(u, "/")
+	if u == "" {
+		u = "/"
+	}
+
+	// If targeting the GoPilot admin prefix, validate against known tools & active BREAD slugs
+	if u == p || strings.HasPrefix(u, p+"/") {
+		validExact := map[string]bool{
+			p:               true,
+			p + "/media":    true,
+			p + "/users":    true,
+			p + "/roles":    true,
+			p + "/menus":    true,
+			p + "/database": true,
+			p + "/bread":    true,
+			p + "/compass":  true,
+			p + "/settings": true,
+			p + "/profile":  true,
+		}
+		if validExact[u] {
+			return u, nil
+		}
+		if strings.HasPrefix(u, p+"/r/") {
+			slug := strings.Split(strings.TrimPrefix(u, p+"/r/"), "/")[0]
+			if _, err := model.Query[models.DataType]().Where("slug", "=", slug).First(ctx); err == nil {
+				return u, nil
+			}
+			return "", fmt.Errorf("no active BREAD resource found for %q — create its BREAD first or pick an existing page", u)
+		}
+		return "", fmt.Errorf("%q is not a valid GoPilot admin route — choose from Admin Pages or enter a valid site/external URL", u)
+	}
+
+	return u, nil
 }
 
 func (e *Engine) handleMenusIndex(r *web.Request) *web.Response {
@@ -103,6 +200,7 @@ func (e *Engine) handleMenuBuilder(r *web.Request) *web.Response {
 	props := e.BaseProps(r)
 	props["menu"] = m
 	props["items"] = e.MenuTree(r, m.Name)
+	props["destinations"] = e.availableDestinations(r)
 	return inertia.Render("Admin/Menus/Builder", props)
 }
 
@@ -116,7 +214,15 @@ func (e *Engine) handleMenuItemAdd(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if strings.TrimSpace(in.Title) == "" {
-		return web.Abort(http.StatusUnprocessableEntity)
+		return web.Fail(&web.InputError{
+			Fields: validation.Errors{{Field: "title", Messages: []string{"Menu item title is required."}}},
+		})
+	}
+	cleanURL, err := e.normalizeAndValidateMenuURL(r, in.URL)
+	if err != nil {
+		return web.Fail(&web.InputError{
+			Fields: validation.Errors{{Field: "url", Messages: []string{err.Error()}}},
+		})
 	}
 	if in.Target == "" {
 		in.Target = "_self"
@@ -132,10 +238,10 @@ func (e *Engine) handleMenuItemAdd(r *web.Request) *web.Response {
 	}
 
 	item := models.MenuItem{
-		MenuID:    menuID,
-		Title:     strings.TrimSpace(in.Title),
-		URL:       strings.TrimSpace(in.URL),
-		Target:    in.Target,
+		MenuID:     menuID,
+		Title:      strings.TrimSpace(in.Title),
+		URL:        cleanURL,
+		Target:     in.Target,
 		IconClass:  strPtr(in.IconClass),
 		Color:      strPtr(in.Color),
 		Route:      strPtr(in.Route),
@@ -163,6 +269,13 @@ func (e *Engine) handleMenuItemUpdate(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Abort(http.StatusNotFound)
 	}
+	cleanURL, err := e.normalizeAndValidateMenuURL(r, in.URL)
+	if err != nil {
+		return web.Fail(&web.InputError{
+			Fields: validation.Errors{{Field: "url", Messages: []string{err.Error()}}},
+		})
+	}
+
 	strPtr := func(s string) *string {
 		s = strings.TrimSpace(s)
 		if s == "" {
@@ -172,7 +285,7 @@ func (e *Engine) handleMenuItemUpdate(r *web.Request) *web.Response {
 	}
 
 	item.Title = strings.TrimSpace(in.Title)
-	item.URL = strings.TrimSpace(in.URL)
+	item.URL = cleanURL
 	if in.Target != "" {
 		item.Target = in.Target
 	}
@@ -194,8 +307,7 @@ func (e *Engine) handleMenuItemDestroy(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Abort(http.StatusNotFound)
 	}
-	// Promote any children to top-level before deleting parent
-	_, _ = db.Exec(r, "UPDATE menu_items SET parent_id = NULL WHERE parent_id = ?", itemID)
+	_, _ = db.Table("menu_items").Where("parent_id", "=", itemID).Update(r, db.Values{"parent_id": nil})
 	_, _ = db.Table("menu_items").Where("id", "=", itemID).Delete(r)
 
 	inertia.Flash(r, "toast", "Menu item deleted.")
@@ -222,16 +334,21 @@ func (e *Engine) handleMenuOrder(r *web.Request) *web.Response {
 // MenuOrderNode is exported for programmatic/test menu tree reordering.
 type MenuOrderNode = menuOrderNode
 
-// SaveMenuOrder recursively updates parent_id and order for a nested menu tree inside a transaction.
+// SaveMenuOrder recursively updates parent_id and order using db.Table().Update()
+// so identifier quoting works natively across MariaDB, MySQL, PostgreSQL, and SQLite.
 func SaveMenuOrder(ctx context.Context, menuID int64, nodes []MenuOrderNode) error {
 	return db.Transaction(ctx, func(tx context.Context) error {
 		var walk func(list []MenuOrderNode, parentID *int64) error
 		walk = func(list []MenuOrderNode, parentID *int64) error {
 			for idx, n := range list {
-				if _, err := db.Exec(tx,
-					`UPDATE menu_items SET parent_id = ?, "order" = ? WHERE id = ? AND menu_id = ?`,
-					parentID, idx+1, n.ID, menuID,
-				); err != nil {
+				vals := db.Values{
+					"parent_id": parentID,
+					"order":     idx + 1,
+				}
+				if _, err := db.Table("menu_items").
+					Where("id", "=", n.ID).
+					Where("menu_id", "=", menuID).
+					Update(tx, vals); err != nil {
 					return err
 				}
 				if len(n.Children) > 0 {
