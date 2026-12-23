@@ -4,6 +4,8 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 
 	laravel "go.laravel.com"
@@ -24,18 +26,33 @@ func Commands(eng *Engine) []laravel.Command {
 
 // InstallCommand mirrors `php artisan voyager:install`.
 type InstallCommand struct {
-	eng *Engine
+	eng   *Engine
+	force bool
 }
 
 func (*InstallCommand) Name() string        { return "gopilot:install" }
-func (*InstallCommand) Description() string { return "Install GoPilot roles, permissions, admin menu, and default settings" }
+func (*InstallCommand) Description() string { return "Install GoPilot tables, seed core data, and publish UI assets" }
+
+func (cmd *InstallCommand) Flags(f *flag.FlagSet) {
+	f.BoolVar(&cmd.force, "force", false, "Overwrite existing published GoPilot frontend files")
+}
 
 func (cmd *InstallCommand) Run(ctx context.Context, c *console.Console) error {
-	c.Line("Seeding GoPilot core tables (roles, permissions, menus, settings)...")
+	c.Line("1/3 Seeding GoPilot core tables (roles, permissions, menus, settings)...")
 	if err := SeedCore(ctx, cmd.eng); err != nil {
 		return err
 	}
-	c.Successf("GoPilot v%s installed successfully. Visit %s/login to sign in.", Version, cmd.eng.Config.Prefix)
+
+	c.Line("2/3 Ensuring public storage directory exists...")
+	_ = os.MkdirAll(filepath.Join("storage", "app", "public"), 0o755)
+
+	c.Line("3/3 Publishing GoPilot React/Inertia UI & Tailwind v4 CSS...")
+	written, skipped, err := PublishAssets(".", cmd.force)
+	if err != nil {
+		return err
+	}
+	c.Line(fmt.Sprintf("    Published %d files (%d existing skipped).", written, skipped))
+	c.Successf("GoPilot v%s installed! Import './gopilot.css' in resources/css/app.css and visit %s/login.", Version, cmd.eng.Config.Prefix)
 	return nil
 }
 
