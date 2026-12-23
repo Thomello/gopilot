@@ -1,7 +1,11 @@
 package gopilot
 
 import (
+	"io/fs"
+	"net/http"
+	"os"
 	"path/filepath"
+	"strings"
 
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
@@ -13,6 +17,39 @@ import (
 func (e *Engine) mediaManager() *media.Manager {
 	root := filepath.Join("storage", "app", "public")
 	return media.NewManager(root, e.Config.Media.AllowedMimeTypes, e.Config.HiddenFiles)
+}
+
+// handlePublicStorage serves files from storage/app/public safely at /storage/{path...}.
+func (e *Engine) handlePublicStorage(r *web.Request) *web.Response {
+	rel := r.PathValue("path")
+	abs, _, err := e.mediaManager().ResolveSafe(rel)
+	if err != nil {
+		return web.Abort(http.StatusForbidden)
+	}
+	info, err := os.Stat(abs)
+	if err != nil || info.IsDir() {
+		return web.Abort(http.StatusNotFound)
+	}
+	return web.File(abs)
+}
+
+func (e *Engine) handleMediaFolders(r *web.Request) *web.Response {
+	root := filepath.Join("storage", "app", "public")
+	_ = os.MkdirAll(root, 0o755)
+	folders := []string{""}
+	_ = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || !d.IsDir() || p == root {
+			return nil
+		}
+		if !e.Config.HiddenFiles && strings.HasPrefix(d.Name(), ".") {
+			return filepath.SkipDir
+		}
+		if rel, relErr := filepath.Rel(root, p); relErr == nil {
+			folders = append(folders, filepath.ToSlash(rel))
+		}
+		return nil
+	})
+	return web.JSON(map[string]any{"folders": folders})
 }
 
 func (e *Engine) handleMediaIndex(r *web.Request) *web.Response {

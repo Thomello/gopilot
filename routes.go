@@ -10,7 +10,8 @@ import (
 func (e *Engine) registerRoutes(route *routing.Router, _ *config.Config) {
 	prefix := e.Config.Prefix
 
-	// Public Admin Auth Routes
+	// Public Storage serving (/storage/*) & Admin Auth Routes
+	route.Get("/storage/{path...}", e.handlePublicStorage).Name("gopilot.storage")
 	route.Get(prefix+"/login", e.handleShowLogin).Name("gopilot.login")
 	route.Post(prefix+"/login", e.handleAttemptLogin).Name("gopilot.postlogin")
 
@@ -93,6 +94,7 @@ func (e *Engine) registerRoutes(route *routing.Router, _ *config.Config) {
 		admin.Middleware(e.RequirePermission("browse_media")).Group(func(r *routing.Router) {
 			r.Get(prefix+"/media", e.handleMediaIndex).Name("gopilot.media.index")
 			r.Post(prefix+"/media/files", e.handleMediaFiles).Name("gopilot.media.files")
+			r.Post(prefix+"/media/folders", e.handleMediaFolders).Name("gopilot.media.folders")
 			r.Post(prefix+"/media/new_folder", e.handleMediaNewFolder).Name("gopilot.media.new_folder")
 			r.Post(prefix+"/media/upload", e.handleMediaUpload).Name("gopilot.media.upload")
 			r.Post(prefix+"/media/move", e.handleMediaMove).Name("gopilot.media.move")
