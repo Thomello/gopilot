@@ -76,19 +76,28 @@ func jsonError(status int, msg string) *web.Response {
 	return resp
 }
 
+type mediaUploadForm struct {
+	UploadPath string      `json:"upload_path"`
+	File       *web.Upload `json:"file"`
+}
+
 func (e *Engine) handleMediaUpload(r *web.Request) *web.Response {
-	if err := r.ParseMultipartForm(64 << 20); err != nil {
-		return jsonError(422, err.Error())
-	}
-	folder := r.FormValue("upload_path")
-	file, header, err := r.FormFile("file")
+	form, err := r.Bind[mediaUploadForm]()
 	if err != nil {
 		return jsonError(422, err.Error())
 	}
-	defer file.Close()
+	if form.File == nil {
+		return jsonError(422, "no file uploaded")
+	}
+
+	f, err := form.File.Open()
+	if err != nil {
+		return jsonError(422, err.Error())
+	}
+	defer f.Close()
 
 	mgr := e.mediaManager()
-	item, err := mgr.Upload(folder, header.Filename, file)
+	item, err := mgr.Upload(form.UploadPath, form.File.Name, f)
 	if err != nil {
 		return jsonError(422, err.Error())
 	}
