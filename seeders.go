@@ -133,6 +133,8 @@ func seedAdminMenu(ctx context.Context, prefix string) error {
 
 	count, _ := model.Query[models.MenuItem]().Where("menu_id", "=", menu.ID).Count(ctx)
 	if count > 0 {
+		// Upgrade legacy /admin/r/users link to dedicated /admin/users manager
+		_, _ = db.Exec(ctx, "UPDATE menu_items SET url = ? WHERE menu_id = ? AND url = ?", prefix+"/users", menu.ID, prefix+"/r/users")
 		return nil
 	}
 
@@ -141,7 +143,7 @@ func seedAdminMenu(ctx context.Context, prefix string) error {
 	items := []models.MenuItem{
 		{MenuID: menu.ID, Title: "Dashboard", URL: prefix, Target: "_self", IconClass: strPtr("dashboard"), Order: 1},
 		{MenuID: menu.ID, Title: "Media", URL: prefix + "/media", Target: "_self", IconClass: strPtr("image"), Order: 2},
-		{MenuID: menu.ID, Title: "Users", URL: prefix + "/r/users", Target: "_self", IconClass: strPtr("users"), Order: 3},
+		{MenuID: menu.ID, Title: "Users", URL: prefix + "/users", Target: "_self", IconClass: strPtr("users"), Order: 3},
 		{MenuID: menu.ID, Title: "Roles", URL: prefix + "/roles", Target: "_self", IconClass: strPtr("shield"), Order: 4},
 		{MenuID: menu.ID, Title: "Menu Builder", URL: prefix + "/menus", Target: "_self", IconClass: strPtr("menu"), Order: 5},
 		{MenuID: menu.ID, Title: "Database", URL: prefix + "/database", Target: "_self", IconClass: strPtr("database"), Order: 6},

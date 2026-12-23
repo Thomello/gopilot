@@ -2,7 +2,6 @@ package gopilot
 
 import (
 	"errors"
-	"net/http"
 	"strings"
 
 	"go.laravel.com/auth"
@@ -91,33 +90,35 @@ func (e *Engine) handleProfileShow(r *web.Request) *web.Response {
 		return web.Redirect(e.Config.Prefix + "/login")
 	}
 
-	type userRow struct {
-		ID    int64  `db:"id" json:"id"`
-		Name  string `db:"name" json:"name"`
-		Email string `db:"email" json:"email"`
-	}
-	user, err := db.SelectOne[userRow](r, "SELECT id, name, email FROM users WHERE id = ?", userID)
-	if err != nil {
-		return web.Abort(http.StatusNotFound)
+	var (
+		id    int64
+		name  string
+		email string
+	)
+	if err := db.From(r).QueryRowContext(r, "SELECT id, name, email FROM users WHERE id = ?", userID).Scan(&id, &name, &email); err != nil {
+		return web.Fail(err)
 	}
 
-	type roleNameRow struct {
-		DisplayName string `db:"display_name"`
-	}
-	roleRows, _ := db.Select[roleNameRow](r,
+	rows, _ := db.From(r).QueryContext(r,
 		"SELECT r.display_name FROM roles r INNER JOIN user_roles ur ON ur.role_id = r.id WHERE ur.user_id = ?",
 		userID,
 	)
-	roles := make([]string, 0, len(roleRows))
-	for _, rr := range roleRows {
-		roles = append(roles, rr.DisplayName)
+	var roles []string
+	if rows != nil {
+		defer rows.Close()
+		for rows.Next() {
+			var dn string
+			if rows.Scan(&dn) == nil {
+				roles = append(roles, dn)
+			}
+		}
 	}
 
 	props := e.BaseProps(r)
 	props["profile"] = map[string]any{
-		"id":    user.ID,
-		"name":  user.Name,
-		"email": user.Email,
+		"id":    id,
+		"name":  name,
+		"email": email,
 		"roles": roles,
 	}
 	return inertia.Render("Admin/Profile", props)

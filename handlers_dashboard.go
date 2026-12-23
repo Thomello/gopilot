@@ -237,7 +237,7 @@ func (e *Engine) loadDashboardDimmers(ctx context.Context, usersCount, rolesCoun
 			Description: "Manage accounts, roles, and access across your entire Laravel Go application.",
 			ImageURL:    "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=900&q=80",
 			ButtonLabel: "View all users",
-			LinkURL:     e.Config.Prefix + "/r/users",
+			LinkURL:     e.Config.Prefix + "/users",
 			MetricTable: "users",
 			Count:       usersCount,
 		},

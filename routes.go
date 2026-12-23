@@ -23,6 +23,16 @@ func (e *Engine) registerRoutes(route *routing.Router, _ *config.Config) {
 		admin.Patch(prefix+"/profile", e.handleProfileUpdate).Name("gopilot.profile.update")
 		admin.Post(prefix+"/logout", e.handleLogout).Name("gopilot.logout")
 
+		// Users Management (Voyager UserController parity)
+		admin.Middleware(e.RequirePermission("browse_users")).Group(func(r *routing.Router) {
+			r.Get(prefix+"/users", e.handleUsersIndex).Name("gopilot.users.index")
+			r.Get(prefix+"/users/create", e.handleUsersCreate).Name("gopilot.users.create")
+			r.Post(prefix+"/users", e.handleUsersStore).Name("gopilot.users.store")
+			r.Get(prefix+"/users/{id}/edit", e.handleUsersEdit).Name("gopilot.users.edit")
+			r.Put(prefix+"/users/{id}", e.handleUsersUpdate).Name("gopilot.users.update")
+			r.Delete(prefix+"/users/{id}", e.handleUsersDestroy).Name("gopilot.users.destroy")
+		})
+
 		// Roles & Permissions (RBAC)
 		admin.Middleware(e.RequirePermission("browse_roles")).Group(func(r *routing.Router) {
 			r.Get(prefix+"/roles", e.handleRolesIndex).Name("gopilot.roles.index")
