@@ -1,0 +1,20 @@
+# Go
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+coverage.txt
+
+# Node / Frontend
+node_modules/
+dist/
+.vite/
+
+# Storage / Local
+storage/
+.env
+.DS_Store
+Thumbs.db

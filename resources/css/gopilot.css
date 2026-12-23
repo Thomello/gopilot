@@ -1,0 +1,111 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@source '../js';
+
+@theme {
+    --font-sans:
+        'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    --color-primary: #E84E31;
+    --color-laravel: #E84E31;
+    --color-laravel-dark: #C93E24;
+    --color-gopher: #00ADD8;
+    --color-ink: #1D3549;
+    --color-paper: #FAF9F6;
+    --color-night: #0B0D11;
+    --color-night-800: #12151B;
+    --color-night-700: #191D25;
+    --color-night-600: #232833;
+}
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    html.dark {
+        color-scheme: dark;
+    }
+}
+
+@layer components {
+    .eyebrow {
+        @apply inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-laravel;
+    }
+
+    .accent-serif {
+        @apply font-serif font-normal italic tracking-normal;
+    }
+
+    .btn-primary {
+        @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-laravel px-5 py-2.5 text-sm font-bold text-white transition duration-200 hover:bg-laravel-dark active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-laravel focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:cursor-not-allowed disabled:opacity-60 dark:focus-visible:ring-offset-night;
+    }
+
+    .btn-dark {
+        @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-zinc-900 px-5 py-2.5 text-sm font-bold text-white transition duration-200 hover:bg-zinc-700 active:scale-[0.98] dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200;
+    }
+
+    .btn-secondary {
+        @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-zinc-300 bg-white px-5 py-2.5 text-sm font-bold text-zinc-900 transition duration-200 hover:border-zinc-900 dark:border-white/15 dark:bg-white/5 dark:text-white dark:hover:border-white/40;
+    }
+
+    .btn-ghost {
+        @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold text-zinc-700 transition duration-200 hover:bg-zinc-900/5 dark:text-zinc-300 dark:hover:bg-white/10;
+    }
+
+    .surface {
+        @apply rounded-3xl border border-zinc-200/90 bg-white dark:border-white/10 dark:bg-night-800;
+    }
+
+    .surface-muted {
+        @apply rounded-3xl border border-zinc-200/90 bg-zinc-50 dark:border-white/10 dark:bg-night-700;
+    }
+
+    .chip {
+        @apply inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-semibold text-zinc-700 dark:border-white/10 dark:bg-white/5 dark:text-zinc-300;
+    }
+
+    .input-field {
+        @apply mt-1.5 block w-full rounded-2xl border border-zinc-300 bg-white px-4 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 transition focus:border-laravel focus:outline-none focus:ring-2 focus:ring-laravel/20 dark:border-white/15 dark:bg-night-700 dark:text-white dark:placeholder-zinc-500 dark:focus:border-laravel;
+    }
+
+    .input-label {
+        @apply block text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400;
+    }
+}
+
+@layer utilities {
+    .bg-grid {
+        background-image:
+            linear-gradient(to right, rgb(24 24 27 / 0.05) 1px, transparent 1px),
+            linear-gradient(to bottom, rgb(24 24 27 / 0.05) 1px, transparent 1px);
+        background-size: 44px 44px;
+    }
+
+    .dark .bg-grid {
+        background-image:
+            linear-gradient(to right, rgb(255 255 255 / 0.04) 1px, transparent 1px),
+            linear-gradient(to bottom, rgb(255 255 255 / 0.04) 1px, transparent 1px);
+    }
+
+    .sidebar-scroll-dark {
+        scrollbar-width: thin;
+        scrollbar-color: rgb(255 255 255 / 0.14) #0B0D11;
+    }
+    .sidebar-scroll-dark::-webkit-scrollbar {
+        width: 5px;
+    }
+    .sidebar-scroll-dark::-webkit-scrollbar-track {
+        background: #0B0D11;
+    }
+    .sidebar-scroll-dark::-webkit-scrollbar-thumb {
+        background-color: rgb(255 255 255 / 0.14);
+        border-radius: 9999px;
+    }
+}
