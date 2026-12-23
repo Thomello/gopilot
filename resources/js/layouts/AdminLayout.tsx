@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
 
+import GoPilotIcon from '../components/GoPilotIcon';
 import ThemeToggle from '../components/ThemeToggle';
 import type { GoPilotSharedProps, MenuNode } from '../types/gopilot';
 
@@ -157,7 +158,7 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
                             : 'text-zinc-400 hover:bg-white/5 hover:text-white'
                     }`}
                 >
-                    <SidebarIcon icon={item.icon_class} />
+                    <GoPilotIcon icon={item.icon_class} />
                     {!collapsed && <span className="truncate">{item.title}</span>}
                 </Link>
                 {!collapsed && item.children && item.children.length > 0 && (
@@ -246,7 +247,7 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
                                                     : 'text-zinc-400 hover:bg-white/5 hover:text-white'
                                             }`}
                                         >
-                                            <SidebarIcon icon={dt.icon} />
+                                            <GoPilotIcon icon={dt.icon} />
                                             {!collapsed && <span className="truncate">{dt.display_name_plural}</span>}
                                         </Link>
                                     );

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 
+import GoPilotIcon from '../../../components/GoPilotIcon';
 import AdminLayout from '../../../layouts/AdminLayout';
 import type { MenuNode } from '../../../types/gopilot';
 
@@ -621,22 +622,45 @@ export default function MenuBuilder({
                                     </p>
                                 )}
 
-                                {/* Icon Picker */}
+                                {/* Icon Picker + Voyager Compass Icons Link */}
                                 <div>
-                                    <label className="input-label">Icon</label>
+                                    <div className="flex items-center justify-between">
+                                        <label className="input-label">Icon</label>
+                                        <a
+                                            href={`${prefix}/compass#icons`}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="text-[11px] font-bold text-laravel hover:underline"
+                                        >
+                                            Browse all 46 icons in Compass ↗
+                                        </a>
+                                    </div>
+                                    <div className="mt-1.5 flex items-center gap-2">
+                                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-zinc-200 bg-zinc-50 text-laravel dark:border-white/10 dark:bg-night-700">
+                                            <GoPilotIcon icon={form.data.icon_class} className="h-5 w-5" />
+                                        </span>
+                                        <input
+                                            type="text"
+                                            value={form.data.icon_class}
+                                            onChange={(e) => form.setData('icon_class', e.target.value)}
+                                            placeholder="e.g. rocket, users, file-text"
+                                            className="input-field mt-0 font-mono text-xs"
+                                        />
+                                    </div>
                                     <div className="mt-2 flex flex-wrap gap-1.5">
                                         {ICON_OPTIONS.map((ic) => (
                                             <button
                                                 key={ic}
                                                 type="button"
                                                 onClick={() => form.setData('icon_class', ic)}
-                                                className={`cursor-pointer rounded-full px-3 py-1 font-mono text-[11px] font-bold transition ${
+                                                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[11px] font-bold transition ${
                                                     form.data.icon_class === ic
                                                         ? 'bg-laravel text-white'
                                                         : 'border border-zinc-200 bg-white text-zinc-600 hover:border-zinc-400 dark:border-white/10 dark:bg-night-700 dark:text-zinc-300'
                                                 }`}
                                             >
-                                                {ic}
+                                                <GoPilotIcon icon={ic} className="h-3.5 w-3.5" />
+                                                <span>{ic}</span>
                                             </button>
                                         ))}
                                     </div>

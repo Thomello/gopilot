@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 
+import GoPilotIcon from '../../../components/GoPilotIcon';
 import AdminLayout from '../../../layouts/AdminLayout';
 
 interface DataRowInput {
@@ -230,8 +231,23 @@ export default function BreadBuilderEdit({
                             <input type="text" required value={plural} onChange={(e) => setPlural(e.target.value)} className="input-field" />
                         </div>
                         <div>
-                            <label className="input-label">Sidebar Icon</label>
-                            <input type="text" value={icon} onChange={(e) => setIcon(e.target.value)} className="input-field font-mono" />
+                            <div className="flex items-center justify-between">
+                                <label className="input-label">Sidebar Icon</label>
+                                <a
+                                    href={`${prefix}/compass#icons`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-[11px] font-bold text-laravel hover:underline"
+                                >
+                                    Use a GoPilot Icon ↗
+                                </a>
+                            </div>
+                            <div className="mt-1.5 flex items-center gap-2">
+                                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-zinc-200 bg-zinc-50 text-laravel dark:border-white/10 dark:bg-night-700">
+                                    <GoPilotIcon icon={icon} className="h-5 w-5" />
+                                </span>
+                                <input type="text" value={icon} onChange={(e) => setIcon(e.target.value)} placeholder="e.g. file-text" className="input-field mt-0 font-mono" />
+                            </div>
                         </div>
                         <div>
                             <label className="input-label">Order Column</label>
