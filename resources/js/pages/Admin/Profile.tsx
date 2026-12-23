@@ -41,14 +41,15 @@ export default function AdminProfile({ prefix, branding, profile }: ProfileProps
                 {/* Voyager-style Cover Banner + Centered Avatar */}
                 <div className="surface overflow-hidden">
                     <div className="bg-grid relative h-44 bg-night">
-                        {branding.loginBgUrl && (
-                            <img
-                                src={branding.loginBgUrl}
-                                alt=""
-                                className="h-full w-full object-cover opacity-40"
-                            />
-                        )}
-                        <div className="absolute inset-0 bg-gradient-to-t from-night/90 to-transparent" />
+                        <img
+                            src={
+                                branding.loginBgUrl ||
+                                'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1600&q=80'
+                            }
+                            alt=""
+                            className="h-full w-full object-cover opacity-45"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-night/95 via-night/40 to-transparent" />
                     </div>
 
                     <div className="relative px-6 pb-8 text-center">

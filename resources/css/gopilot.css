@@ -17,20 +17,72 @@
     --color-gopher: #00ADD8;
     --color-ink: #1D3549;
     --color-paper: #FAF9F6;
-    --color-night: #0B0D11;
-    --color-night-800: #12151B;
-    --color-night-700: #191D25;
-    --color-night-600: #232833;
+    --color-night: #0A0D12;
+    --color-night-900: #0E131B;
+    --color-night-800: #131924;
+    --color-night-700: #1B2332;
+    --color-night-600: #242E42;
 }
 
 @layer base {
     html {
         scroll-behavior: smooth;
         -webkit-tap-highlight-color: transparent;
+        accent-color: var(--color-laravel);
     }
 
-    html.dark {
+    html.dark,
+    html.dark body {
         color-scheme: dark;
+        background-color: #0A0D12;
+        color: #F4F4F5;
+    }
+
+    html.dark ::selection {
+        background-color: rgb(232 78 49 / 0.35);
+        color: #ffffff;
+    }
+
+    /* Consistent recessed dark table headers & crisp row hover across every admin table */
+    html.dark table thead {
+        background-color: rgb(14 19 27 / 0.85);
+        color: #94A3B8;
+        border-color: rgb(255 255 255 / 0.08);
+    }
+
+    html.dark table tbody tr:hover {
+        background-color: rgb(255 255 255 / 0.025);
+    }
+
+    /* Fix native Windows/Chrome light dropdowns in dark mode */
+    html.dark select,
+    html.dark option,
+    html.dark optgroup {
+        background-color: #131924;
+        color: #F4F4F5;
+    }
+
+    html.dark input[type='checkbox'],
+    html.dark input[type='radio'] {
+        background-color: #1B2332;
+        border-color: rgb(255 255 255 / 0.22);
+        accent-color: var(--color-laravel);
+    }
+
+    /* Sleek dark scrollbars everywhere in dark mode */
+    html.dark ::-webkit-scrollbar {
+        width: 7px;
+        height: 7px;
+    }
+    html.dark ::-webkit-scrollbar-track {
+        background: #0A0D12;
+    }
+    html.dark ::-webkit-scrollbar-thumb {
+        background-color: rgb(255 255 255 / 0.14);
+        border-radius: 9999px;
+    }
+    html.dark ::-webkit-scrollbar-thumb:hover {
+        background-color: rgb(255 255 255 / 0.28);
     }
 }
 
@@ -44,35 +96,36 @@
     }
 
     .btn-primary {
-        @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-laravel px-5 py-2.5 text-sm font-bold text-white transition duration-200 hover:bg-laravel-dark active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-laravel focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:cursor-not-allowed disabled:opacity-60 dark:focus-visible:ring-offset-night;
+        @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-laravel px-5 py-2.5 text-sm font-bold text-white shadow-xs shadow-laravel/25 transition duration-200 hover:bg-laravel-dark active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-laravel focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:cursor-not-allowed disabled:opacity-50 dark:shadow-laravel/20 dark:focus-visible:ring-offset-night;
     }
 
     .btn-dark {
-        @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-zinc-900 px-5 py-2.5 text-sm font-bold text-white transition duration-200 hover:bg-zinc-700 active:scale-[0.98] dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200;
+        @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-zinc-900 px-5 py-2.5 text-sm font-bold text-white transition duration-200 hover:bg-zinc-700 active:scale-[0.98] dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white;
     }
 
     .btn-secondary {
-        @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-zinc-300 bg-white px-5 py-2.5 text-sm font-bold text-zinc-900 transition duration-200 hover:border-zinc-900 dark:border-white/15 dark:bg-white/5 dark:text-white dark:hover:border-white/40;
+        @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-zinc-300 bg-white px-5 py-2.5 text-sm font-bold text-zinc-900 transition duration-200 hover:border-zinc-900 hover:bg-zinc-50 dark:border-white/[0.12] dark:bg-night-700 dark:text-zinc-100 dark:hover:border-white/25 dark:hover:bg-night-600;
     }
 
     .btn-ghost {
-        @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold text-zinc-700 transition duration-200 hover:bg-zinc-900/5 dark:text-zinc-300 dark:hover:bg-white/10;
+        @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold text-zinc-700 transition duration-200 hover:bg-zinc-900/5 dark:text-zinc-300 dark:hover:bg-white/[0.07] dark:hover:text-white;
     }
 
+    /* Elevated card surfaces with subtle top specular border in dark mode */
     .surface {
-        @apply rounded-3xl border border-zinc-200/90 bg-white dark:border-white/10 dark:bg-night-800;
+        @apply rounded-3xl border border-zinc-200/90 bg-white shadow-2xs dark:border-white/[0.08] dark:bg-night-800 dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05),0_18px_40px_-20px_rgba(0,0,0,0.85)];
     }
 
     .surface-muted {
-        @apply rounded-3xl border border-zinc-200/90 bg-zinc-50 dark:border-white/10 dark:bg-night-700;
+        @apply rounded-3xl border border-zinc-200/90 bg-zinc-50 dark:border-white/[0.07] dark:bg-night-900/80;
     }
 
     .chip {
-        @apply inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-semibold text-zinc-700 dark:border-white/10 dark:bg-white/5 dark:text-zinc-300;
+        @apply inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-semibold text-zinc-700 dark:border-white/[0.1] dark:bg-night-700/90 dark:text-zinc-200;
     }
 
     .input-field {
-        @apply mt-1.5 block w-full rounded-2xl border border-zinc-300 bg-white px-4 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 transition focus:border-laravel focus:outline-none focus:ring-2 focus:ring-laravel/20 dark:border-white/15 dark:bg-night-700 dark:text-white dark:placeholder-zinc-500 dark:focus:border-laravel;
+        @apply mt-1.5 block w-full rounded-2xl border border-zinc-300 bg-white px-4 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 transition focus:border-laravel focus:outline-none focus:ring-2 focus:ring-laravel/20 dark:border-white/[0.11] dark:bg-night-900 dark:text-zinc-100 dark:placeholder-zinc-500 dark:hover:border-white/20 dark:focus:border-laravel dark:focus:ring-laravel/25;
     }
 
     .input-label {

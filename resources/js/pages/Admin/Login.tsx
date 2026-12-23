@@ -6,15 +6,15 @@ import type { Branding } from '../../types/gopilot';
 
 interface LoginProps {
     prefix: string;
-    version: string;
     branding: Branding;
 }
 
-const DEFAULT_BG =
-    'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1600&q=80';
+const DEFAULT_AUTH_BG =
+    'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1600&q=85';
 
-export default function AdminLogin({ prefix, version, branding }: LoginProps) {
+export default function AdminLogin({ prefix, branding }: LoginProps) {
     const [showPassword, setShowPassword] = useState(false);
+    const [bgFailed, setBgFailed] = useState(false);
     const form = useForm({
         email: '',
         password: '',
@@ -34,20 +34,31 @@ export default function AdminLogin({ prefix, version, branding }: LoginProps) {
     };
 
     const allErrors = Object.values(form.errors).filter(Boolean);
+    const bgSrc = branding.loginBgUrl || DEFAULT_AUTH_BG;
 
     return (
         <>
             <Head title={`${branding.title} — Admin Login`} />
 
             <div className="grid min-h-screen bg-paper text-zinc-900 lg:grid-cols-12 dark:bg-night dark:text-zinc-100">
-                {/* Left Voyager-style Full-Bleed Editorial Hero Panel */}
-                <div className="bg-grid relative hidden flex-col justify-between overflow-hidden bg-night p-12 text-white lg:col-span-7 lg:flex xl:col-span-8">
-                    <img
-                        src={branding.loginBgUrl || DEFAULT_BG}
-                        alt=""
-                        className="absolute inset-0 h-full w-full object-cover opacity-35"
+                {/* Left Voyager-style Full-Bleed Architectural Background Panel */}
+                <div className="bg-grid relative hidden flex-col justify-between overflow-hidden bg-[#0B0D11] p-12 text-white lg:col-span-7 lg:flex xl:col-span-8">
+                    {!bgFailed && (
+                        <img
+                            src={bgSrc}
+                            alt=""
+                            onError={() => setBgFailed(true)}
+                            className="absolute inset-0 h-full w-full object-cover opacity-45"
+                        />
+                    )}
+                    {/* Ambient radial glow + dark readability scrim */}
+                    <div
+                        className="absolute inset-0"
+                        style={{
+                            background:
+                                'radial-gradient(circle at 18% 22%, rgba(232,78,49,0.22), transparent 48%), radial-gradient(circle at 82% 78%, rgba(0,173,216,0.16), transparent 46%), linear-gradient(to top, rgba(11,13,17,0.96) 0%, rgba(11,13,17,0.68) 55%, rgba(11,13,17,0.45) 100%)',
+                        }}
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-night via-night/75 to-night/40" />
 
                     {/* Top Brand Lockup */}
                     <div className="relative z-10 flex items-center gap-3">
@@ -67,12 +78,12 @@ export default function AdminLogin({ prefix, version, branding }: LoginProps) {
                         <div>
                             <div className="text-base font-extrabold tracking-tight text-white">{branding.title}</div>
                             <div className="font-mono text-[10px] font-semibold uppercase tracking-widest text-laravel">
-                                GoPilot v{version}
+                                Admin Console
                             </div>
                         </div>
                     </div>
 
-                    {/* Center/Bottom Voyager Copy */}
+                    {/* Center/Bottom Editorial Copy */}
                     <div className="relative z-10 max-w-xl">
                         <span className="eyebrow">Laravel Go Admin Panel</span>
                         <h2 className="mt-3 text-4xl font-extrabold tracking-tight text-white xl:text-5xl xl:leading-[1.1]">
@@ -86,7 +97,7 @@ export default function AdminLogin({ prefix, version, branding }: LoginProps) {
                                 (feat) => (
                                     <span
                                         key={feat}
-                                        className="rounded-full border border-white/15 bg-white/5 px-3 py-1 font-mono text-[11px] font-semibold text-zinc-200 backdrop-blur-xs"
+                                        className="rounded-full border border-white/15 bg-white/8 px-3 py-1 font-mono text-[11px] font-semibold text-zinc-100 backdrop-blur-xs"
                                     >
                                         {feat}
                                     </span>
@@ -96,13 +107,13 @@ export default function AdminLogin({ prefix, version, branding }: LoginProps) {
                     </div>
 
                     <div className="relative z-10 flex items-center justify-between font-mono text-xs text-zinc-400">
-                        <span>Powered by Laravel Go v0.5 &amp; GoPilot</span>
+                        <span>Powered by Laravel Go &amp; GoPilot</span>
                         <span>Secure Session Auth</span>
                     </div>
                 </div>
 
-                {/* Right Voyager-style Login Sidebar with Top Accent Border */}
-                <div className="flex flex-col justify-between border-t-4 border-laravel bg-paper p-6 sm:p-10 lg:col-span-5 lg:border-t-0 lg:border-l lg:border-zinc-200/80 xl:col-span-4 dark:bg-night dark:lg:border-white/10">
+                {/* Right Login Sidebar */}
+                <div className="flex flex-col justify-between border-t-4 border-laravel bg-paper p-6 sm:p-10 lg:col-span-5 lg:border-t-0 lg:border-l lg:border-zinc-200/80 xl:col-span-4 dark:bg-night-800 dark:lg:border-white/[0.08]">
                     <div className="flex items-center justify-between">
                         <a
                             href="/"
@@ -165,7 +176,7 @@ export default function AdminLogin({ prefix, version, branding }: LoginProps) {
                                         value={form.data.password}
                                         onChange={(e) => form.setData('password', e.target.value)}
                                         placeholder="••••••••"
-                                        className="input-field mt-0 pr-12"
+                                        className="input-field mt-0 pr-14"
                                     />
                                     <button
                                         type="button"
@@ -204,8 +215,8 @@ export default function AdminLogin({ prefix, version, branding }: LoginProps) {
                         </form>
                     </div>
 
-                    <div className="text-center font-mono text-[11px] text-zinc-400">
-                        {branding.title} · GoPilot v{version}
+                    <div className="text-center font-mono text-[11px] text-zinc-400 dark:text-zinc-500">
+                        {branding.title} · Admin Console
                     </div>
                 </div>
             </div>

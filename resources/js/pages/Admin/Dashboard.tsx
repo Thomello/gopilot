@@ -140,7 +140,7 @@ export default function AdminDashboard({
                     {dimmers.map((card) => (
                         <div
                             key={card.id}
-                            className="group relative flex min-h-[225px] flex-col justify-between overflow-hidden rounded-3xl border border-zinc-200/90 bg-night p-6 text-white shadow-xs dark:border-white/10"
+                            className="group relative flex min-h-[225px] flex-col justify-between overflow-hidden rounded-3xl border border-zinc-200/90 bg-night-800 p-6 text-white shadow-sm dark:border-white/[0.1] dark:shadow-[0_18px_40px_-20px_rgba(0,0,0,0.85)]"
                         >
                             {card.imageUrl && (
                                 <img
@@ -210,23 +210,23 @@ export default function AdminDashboard({
                 {/* Two-Column Live Overview: Recent Users + Recent Audit Activity */}
                 <div className="mt-6 grid gap-6 lg:grid-cols-2">
                     <div className="surface overflow-hidden">
-                        <div className="flex items-center justify-between border-b border-zinc-200/80 px-6 py-4 dark:border-white/10">
-                            <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white">Recent Users</h3>
-                            <Link href={`${prefix}/r/users`} className="text-xs font-bold text-laravel hover:underline">
+                        <div className="flex items-center justify-between border-b border-zinc-200/80 px-6 py-4 dark:border-white/[0.08]">
+                            <h3 className="text-sm font-extrabold text-zinc-900 dark:text-zinc-50">Recent Users</h3>
+                            <Link href={`${prefix}/users`} className="text-xs font-bold text-laravel hover:underline">
                                 View all →
                             </Link>
                         </div>
-                        <div className="divide-y divide-zinc-200/70 dark:divide-white/5">
+                        <div className="divide-y divide-zinc-200/70 dark:divide-white/[0.06]">
                             {recentUsers.length === 0 ? (
                                 <p className="px-6 py-6 text-xs text-zinc-400">No users yet.</p>
                             ) : (
                                 recentUsers.map((u) => (
-                                    <div key={u.id} className="flex items-center justify-between px-6 py-3.5 text-xs">
+                                    <div key={u.id} className="flex items-center justify-between px-6 py-3.5 text-xs transition hover:bg-zinc-50/70 dark:hover:bg-white/[0.025]">
                                         <div>
-                                            <div className="font-bold text-zinc-900 dark:text-white">{u.name}</div>
-                                            <div className="font-mono text-[11px] text-zinc-500">{u.email}</div>
+                                            <div className="font-bold text-zinc-900 dark:text-zinc-100">{u.name}</div>
+                                            <div className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">{u.email}</div>
                                         </div>
-                                        <span className="font-mono text-[11px] text-zinc-400">#{u.id}</span>
+                                        <span className="font-mono text-[11px] text-zinc-400 dark:text-zinc-500">#{u.id}</span>
                                     </div>
                                 ))
                             )}
@@ -234,27 +234,27 @@ export default function AdminDashboard({
                     </div>
 
                     <div className="surface overflow-hidden">
-                        <div className="flex items-center justify-between border-b border-zinc-200/80 px-6 py-4 dark:border-white/10">
-                            <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white">Recent Admin Activity</h3>
+                        <div className="flex items-center justify-between border-b border-zinc-200/80 px-6 py-4 dark:border-white/[0.08]">
+                            <h3 className="text-sm font-extrabold text-zinc-900 dark:text-zinc-50">Recent Admin Activity</h3>
                             <Link href={`${prefix}/compass`} className="text-xs font-bold text-laravel hover:underline">
                                 Open Compass →
                             </Link>
                         </div>
-                        <div className="divide-y divide-zinc-200/70 dark:divide-white/5">
+                        <div className="divide-y divide-zinc-200/70 dark:divide-white/[0.06]">
                             {recentAudit.length === 0 ? (
                                 <p className="px-6 py-6 text-xs text-zinc-400">
                                     No admin audit events recorded yet. Actions you take appear here automatically.
                                 </p>
                             ) : (
                                 recentAudit.map((a) => (
-                                    <div key={a.id} className="flex items-center justify-between px-6 py-3.5 text-xs">
+                                    <div key={a.id} className="flex items-center justify-between px-6 py-3.5 text-xs transition hover:bg-zinc-50/70 dark:hover:bg-white/[0.025]">
                                         <div className="flex items-center gap-2">
                                             <span className="rounded-full bg-laravel/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-laravel">
                                                 {a.action}
                                             </span>
                                             <span className="font-mono text-zinc-700 dark:text-zinc-300">{a.resource}</span>
                                         </div>
-                                        <span className="font-mono text-[11px] text-zinc-400">{a.created_at}</span>
+                                        <span className="font-mono text-[11px] text-zinc-400 dark:text-zinc-500">{a.created_at}</span>
                                     </div>
                                 ))
                             )}

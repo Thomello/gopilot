@@ -8,7 +8,8 @@ export default function ThemeToggle() {
             type="button"
             onClick={toggle}
             aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-700 transition hover:border-zinc-400 dark:border-white/15 dark:bg-white/5 dark:text-zinc-200 dark:hover:border-white/30"
+            title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-700 transition hover:border-zinc-400 hover:bg-zinc-50 dark:border-white/[0.12] dark:bg-night-700 dark:text-amber-300 dark:hover:border-white/25 dark:hover:bg-night-600"
         >
             {dark ? (
                 <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

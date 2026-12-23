@@ -98,8 +98,8 @@ export default function ImageUploadField({
                 onDrop={handleDrop}
                 className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-dashed p-4 transition ${
                     dragging
-                        ? 'border-laravel bg-laravel/5'
-                        : 'border-zinc-200 bg-zinc-50/70 dark:border-white/10 dark:bg-night-700/60'
+                        ? 'border-laravel bg-laravel/10'
+                        : 'border-zinc-200 bg-zinc-50/70 dark:border-white/[0.12] dark:bg-night-900/80'
                 }`}
             >
                 <div className="flex items-center gap-3.5 min-w-0">

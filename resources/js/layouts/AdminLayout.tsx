@@ -192,7 +192,7 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
                             <div className="min-w-0">
                                 <div className="truncate text-sm font-extrabold tracking-tight text-white">{appName}</div>
                                 <div className="font-mono text-[10px] font-semibold uppercase tracking-widest text-laravel">
-                                    GoPilot v{version}
+                                    Admin Console
                                 </div>
                             </div>
                         )}
@@ -358,14 +358,14 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
 
             {/* Main Content */}
             <div className={`transition-all duration-200 ${collapsed ? 'lg:pl-20' : 'lg:pl-64'}`}>
-                <header className="sticky top-0 z-20 border-b border-zinc-200/80 bg-paper/90 backdrop-blur-md dark:border-white/10 dark:bg-night/90">
+                <header className="sticky top-0 z-20 border-b border-zinc-200/80 bg-paper/90 backdrop-blur-xl dark:border-white/[0.08] dark:bg-night/85">
                     <div className="flex items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
                         <div className="flex items-center gap-3 min-w-0">
                             <button
                                 type="button"
                                 onClick={() => setSidebarOpen(true)}
                                 aria-label="Open sidebar"
-                                className="rounded-xl border border-zinc-200 p-2 text-zinc-700 lg:hidden dark:border-white/15 dark:text-zinc-200"
+                                className="rounded-xl border border-zinc-200 bg-white p-2 text-zinc-700 lg:hidden dark:border-white/[0.12] dark:bg-night-800 dark:text-zinc-200"
                             >
                                 <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                     <line x1="4" x2="20" y1="6" y2="6" />
@@ -378,7 +378,7 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
                                 type="button"
                                 onClick={toggleCollapse}
                                 aria-label="Toggle sidebar width"
-                                className="hidden cursor-pointer rounded-xl border border-zinc-200 p-2 text-zinc-600 transition hover:border-zinc-400 hover:text-zinc-900 lg:inline-flex dark:border-white/15 dark:text-zinc-400 dark:hover:text-white"
+                                className="hidden cursor-pointer rounded-xl border border-zinc-200 bg-white p-2 text-zinc-600 transition hover:border-zinc-400 hover:text-zinc-900 lg:inline-flex dark:border-white/[0.12] dark:bg-night-800 dark:text-zinc-300 dark:hover:border-white/25 dark:hover:bg-night-700 dark:hover:text-white"
                             >
                                 <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                     <line x1="4" x2="20" y1="6" y2="6" />
@@ -388,20 +388,20 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
                             </button>
 
                             <div className="min-w-0">
-                                <nav className="flex items-center gap-1.5 font-mono text-[11px] text-zinc-500">
+                                <nav className="flex items-center gap-1.5 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
                                     <Link href={prefix} className="font-semibold hover:text-laravel">
                                         Dashboard
                                     </Link>
                                     {relSegments.map((seg, i) => (
                                         <span key={i} className="inline-flex items-center gap-1.5">
-                                            <span>/</span>
-                                            <span className="capitalize text-zinc-700 dark:text-zinc-300">
+                                            <span className="text-zinc-400 dark:text-zinc-600">/</span>
+                                            <span className="capitalize text-zinc-700 dark:text-zinc-200">
                                                 {decodeURIComponent(seg)}
                                             </span>
                                         </span>
                                     ))}
                                 </nav>
-                                <h1 className="truncate text-lg font-extrabold tracking-tight text-zinc-900 dark:text-white">
+                                <h1 className="truncate text-lg font-extrabold tracking-tight text-zinc-900 dark:text-zinc-50">
                                     {title}
                                 </h1>
                                 {subtitle && (
@@ -418,7 +418,7 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
                                 <button
                                     type="button"
                                     onClick={() => setProfileOpen((o) => !o)}
-                                    className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-zinc-200 bg-white pr-3 pl-1 text-xs font-bold text-zinc-800 transition hover:border-zinc-400 dark:border-white/15 dark:bg-white/5 dark:text-zinc-100"
+                                    className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-zinc-200 bg-white pr-3 pl-1 text-xs font-bold text-zinc-800 transition hover:border-zinc-400 dark:border-white/[0.12] dark:bg-night-800 dark:text-zinc-100 dark:hover:border-white/25 dark:hover:bg-night-700"
                                 >
                                     {profileAvatar ? (
                                         <img
@@ -437,12 +437,12 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
                                 {profileOpen && (
                                     <>
                                         <div className="fixed inset-0 z-30" onClick={() => setProfileOpen(false)} />
-                                        <div className="surface absolute right-0 z-40 mt-2 w-60 overflow-hidden p-2 shadow-xl">
-                                            <div className="border-b border-zinc-200/80 px-3 py-2.5 dark:border-white/10">
-                                                <div className="truncate text-xs font-extrabold text-zinc-900 dark:text-white">
+                                        <div className="surface absolute right-0 z-40 mt-2 w-60 overflow-hidden p-2 shadow-xl dark:border-white/[0.1] dark:shadow-2xl">
+                                            <div className="border-b border-zinc-200/80 px-3 py-2.5 dark:border-white/[0.08]">
+                                                <div className="truncate text-xs font-extrabold text-zinc-900 dark:text-zinc-50">
                                                     {auth?.user?.name || 'Administrator'}
                                                 </div>
-                                                <div className="truncate font-mono text-[11px] text-zinc-500">
+                                                <div className="truncate font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
                                                     {auth?.user?.email}
                                                 </div>
                                             </div>
@@ -450,7 +450,7 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
                                                 <Link
                                                     href={`${prefix}/profile`}
                                                     onClick={() => setProfileOpen(false)}
-                                                    className="block rounded-xl px-3 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-white/5"
+                                                    className="block rounded-xl px-3 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-white/[0.06]"
                                                 >
                                                     My Profile
                                                 </Link>
@@ -459,14 +459,14 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
                                                     target="_blank"
                                                     rel="noreferrer"
                                                     onClick={() => setProfileOpen(false)}
-                                                    className="block rounded-xl px-3 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-white/5"
+                                                    className="block rounded-xl px-3 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-white/[0.06]"
                                                 >
                                                     Home (View Site) ↗
                                                 </a>
                                                 <button
                                                     type="button"
                                                     onClick={() => router.post(`${prefix}/logout`)}
-                                                    className="w-full cursor-pointer rounded-xl px-3 py-2 text-left text-xs font-bold text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
+                                                    className="w-full cursor-pointer rounded-xl px-3 py-2 text-left text-xs font-bold text-rose-600 hover:bg-rose-500/10 dark:text-rose-400 dark:hover:bg-rose-500/15"
                                                 >
                                                     Logout
                                                 </button>
