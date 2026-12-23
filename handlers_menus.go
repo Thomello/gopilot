@@ -16,13 +16,14 @@ import (
 )
 
 type menuItemInput struct {
-	ID        int64  `json:"id,omitempty"`
-	Title     string `json:"title"`
-	URL       string `json:"url"`
-	Target    string `json:"target"`
-	IconClass string `json:"icon_class"`
-	Color     string `json:"color"`
-	Route     string `json:"route"`
+	ID         int64  `json:"id,omitempty"`
+	Title      string `json:"title"`
+	URL        string `json:"url"`
+	Target     string `json:"target"`
+	IconClass  string `json:"icon_class"`
+	Color      string `json:"color"`
+	Route      string `json:"route"`
+	Parameters string `json:"parameters"`
 }
 
 type menuOrderNode struct {
@@ -135,10 +136,11 @@ func (e *Engine) handleMenuItemAdd(r *web.Request) *web.Response {
 		Title:     strings.TrimSpace(in.Title),
 		URL:       strings.TrimSpace(in.URL),
 		Target:    in.Target,
-		IconClass: strPtr(in.IconClass),
-		Color:     strPtr(in.Color),
-		Route:     strPtr(in.Route),
-		Order:     cnt + 1,
+		IconClass:  strPtr(in.IconClass),
+		Color:      strPtr(in.Color),
+		Route:      strPtr(in.Route),
+		Parameters: strPtr(in.Parameters),
+		Order:      cnt + 1,
 	}
 	if err := model.Create(r, &item); err != nil {
 		return web.Fail(err)
@@ -177,6 +179,7 @@ func (e *Engine) handleMenuItemUpdate(r *web.Request) *web.Response {
 	item.IconClass = strPtr(in.IconClass)
 	item.Color = strPtr(in.Color)
 	item.Route = strPtr(in.Route)
+	item.Parameters = strPtr(in.Parameters)
 
 	if err := model.Save(r, &item); err != nil {
 		return web.Fail(err)

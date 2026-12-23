@@ -81,11 +81,17 @@ func (e *Engine) handleRolesIndex(r *web.Request) *web.Response {
 	type roleSummary struct {
 		models.Role
 		PermissionCount int64 `json:"permission_count"`
+		UserCount       int64 `json:"user_count"`
 	}
 	summaries := make([]roleSummary, 0, len(roles))
 	for _, role := range roles {
-		cnt, _ := model.Query[models.PermissionRole]().Where("role_id", "=", role.ID).Count(r)
-		summaries = append(summaries, roleSummary{Role: role, PermissionCount: int64(cnt)})
+		permCnt, _ := model.Query[models.PermissionRole]().Where("role_id", "=", role.ID).Count(r)
+		userCnt, _ := model.Query[models.UserRole]().Where("role_id", "=", role.ID).Count(r)
+		summaries = append(summaries, roleSummary{
+			Role:            role,
+			PermissionCount: int64(permCnt),
+			UserCount:       int64(userCnt),
+		})
 	}
 
 	props := e.BaseProps(r)
