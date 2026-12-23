@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { router } from '@inertiajs/react';
 
 import GoPilotIcon from './GoPilotIcon';
@@ -124,78 +125,91 @@ export default function CommandPalette({ prefix, adminMenu, breadNav }: CommandP
                 </kbd>
             </button>
 
-            {open && (
-                <div
-                    className="fixed inset-0 z-50 flex items-start justify-center bg-black/65 p-4 pt-[12vh] backdrop-blur-xs"
-                    onClick={() => setOpen(false)}
-                >
+            {open &&
+                typeof document !== 'undefined' &&
+                createPortal(
                     <div
-                        onClick={(e) => e.stopPropagation()}
-                        className="surface w-full max-w-lg overflow-hidden shadow-2xl"
+                        className="fixed inset-0 z-[100] flex items-start justify-center bg-black/65 p-4 pt-[12vh] backdrop-blur-xs"
+                        onClick={() => setOpen(false)}
                     >
-                        <div className="flex items-center gap-3 border-b border-zinc-200/80 px-4 py-3 dark:border-white/[0.08]">
-                            <svg className="h-4 w-4 shrink-0 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                <circle cx="11" cy="11" r="8" />
-                                <path d="m21 21-4.3-4.3" />
-                            </svg>
-                            <input
-                                ref={inputRef}
-                                type="text"
-                                value={query}
-                                onChange={(e) => {
-                                    setQuery(e.target.value);
-                                    setActiveIdx(0);
-                                }}
-                                onKeyDown={(e) => {
-                                    if (e.key === 'ArrowDown') {
-                                        e.preventDefault();
-                                        setActiveIdx((i) => Math.min(filtered.length - 1, i + 1));
-                                    } else if (e.key === 'ArrowUp') {
-                                        e.preventDefault();
-                                        setActiveIdx((i) => Math.max(0, i - 1));
-                                    } else if (e.key === 'Enter' && filtered[activeIdx]) {
-                                        e.preventDefault();
-                                        go(filtered[activeIdx]);
-                                    }
-                                }}
-                                placeholder="Jump to any page, BREAD resource, or action..."
-                                className="w-full bg-transparent text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none dark:text-zinc-100 dark:placeholder-zinc-500"
-                            />
-                            <kbd className="rounded-md border border-zinc-200 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400 dark:border-white/10">
-                                ESC
-                            </kbd>
-                        </div>
+                        <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="surface w-full max-w-lg overflow-hidden shadow-2xl"
+                        >
+                            <div className="flex items-center gap-3 border-b border-zinc-200/80 px-4 py-3 dark:border-white/[0.08]">
+                                <svg className="h-4 w-4 shrink-0 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                    <circle cx="11" cy="11" r="8" />
+                                    <path d="m21 21-4.3-4.3" />
+                                </svg>
+                                <input
+                                    ref={inputRef}
+                                    type="text"
+                                    value={query}
+                                    onChange={(e) => {
+                                        setQuery(e.target.value);
+                                        setActiveIdx(0);
+                                    }}
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'ArrowDown') {
+                                            e.preventDefault();
+                                            setActiveIdx((i) => Math.min(filtered.length - 1, i + 1));
+                                        } else if (e.key === 'ArrowUp') {
+                                            e.preventDefault();
+                                            setActiveIdx((i) => Math.max(0, i - 1));
+                                        } else if (e.key === 'Enter' && filtered[activeIdx]) {
+                                            e.preventDefault();
+                                            go(filtered[activeIdx]);
+                                        }
+                                    }}
+                                    placeholder="Jump to any page, BREAD resource, or action..."
+                                    className="w-full bg-transparent text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none dark:text-zinc-100 dark:placeholder-zinc-500"
+                                />
+                                <kbd className="hidden rounded-md border border-zinc-200 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400 sm:inline dark:border-white/10">
+                                    ESC
+                                </kbd>
+                                <button
+                                    type="button"
+                                    onClick={() => setOpen(false)}
+                                    aria-label="Close quick jump"
+                                    className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-white/10 dark:hover:text-white"
+                                >
+                                    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                                        <path d="M18 6 6 18M6 6l12 12" />
+                                    </svg>
+                                </button>
+                            </div>
 
-                        <div className="max-h-80 overflow-y-auto p-2">
-                            {filtered.length === 0 ? (
-                                <p className="py-8 text-center text-xs text-zinc-400">No matching destinations.</p>
-                            ) : (
-                                filtered.map((item, idx) => (
-                                    <button
-                                        key={item.id}
-                                        type="button"
-                                        onMouseEnter={() => setActiveIdx(idx)}
-                                        onClick={() => go(item)}
-                                        className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-left text-xs transition ${
-                                            idx === activeIdx
-                                                ? 'bg-laravel/12 text-laravel dark:bg-laravel/20 dark:text-white'
-                                                : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-white/[0.05]'
-                                        }`}
-                                    >
-                                        <span className="flex items-center gap-3 min-w-0">
-                                            <GoPilotIcon icon={item.icon} className="h-4 w-4 shrink-0 opacity-80" />
-                                            <span className="truncate font-bold">{item.label}</span>
-                                        </span>
-                                        <span className="shrink-0 font-mono text-[10px] text-zinc-400">
-                                            {item.group}
-                                        </span>
-                                    </button>
-                                ))
-                            )}
+                            <div className="max-h-80 overflow-y-auto p-2">
+                                {filtered.length === 0 ? (
+                                    <p className="py-8 text-center text-xs text-zinc-400">No matching destinations.</p>
+                                ) : (
+                                    filtered.map((item, idx) => (
+                                        <button
+                                            key={item.id}
+                                            type="button"
+                                            onMouseEnter={() => setActiveIdx(idx)}
+                                            onClick={() => go(item)}
+                                            className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-left text-xs transition ${
+                                                idx === activeIdx
+                                                    ? 'bg-laravel/12 text-laravel dark:bg-laravel/20 dark:text-white'
+                                                    : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-white/[0.05]'
+                                            }`}
+                                        >
+                                            <span className="flex items-center gap-3 min-w-0">
+                                                <GoPilotIcon icon={item.icon} className="h-4 w-4 shrink-0 opacity-80" />
+                                                <span className="truncate font-bold">{item.label}</span>
+                                            </span>
+                                            <span className="shrink-0 font-mono text-[10px] text-zinc-400">
+                                                {item.group}
+                                            </span>
+                                        </button>
+                                    ))
+                                )}
+                            </div>
                         </div>
-                    </div>
-                </div>
-            )}
+                    </div>,
+                    document.body,
+                )}
         </>
     );
 }
