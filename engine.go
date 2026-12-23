@@ -15,7 +15,7 @@ import (
 	"github.com/Thomello/gopilot/models"
 )
 
-const Version = "0.1.9"
+const Version = "0.1.10"
 
 // Engine is the central GoPilot runtime (equivalent to TCG\Voyager\Voyager + VoyagerServiceProvider).
 // It implements laravel.Package so host apps install GoPilot in bootstrap/app.go via:

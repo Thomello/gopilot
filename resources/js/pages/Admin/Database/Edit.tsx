@@ -32,6 +32,8 @@ interface DatabaseEditProps {
     typeGroups: TypeGroup[];
 }
 
+const IDENT_RE = /^[a-zA-Z_][a-zA-Z0-9_]{0,63}$/;
+
 export default function DatabaseEdit({ prefix, mode, table, typeGroups }: DatabaseEditProps) {
     const [name, setName] = useState(table.name || '');
     const [columns, setColumns] = useState<ColumnSpec[]>(table.columns || []);
@@ -53,12 +55,18 @@ export default function DatabaseEdit({ prefix, mode, table, typeGroups }: Databa
     };
 
     const addTimestamps = () => {
-        addColumn({ name: 'created_at', type: 'timestamp', notnull: false });
-        addColumn({ name: 'updated_at', type: 'timestamp', notnull: false });
+        if (!columns.some((c) => c.name === 'created_at')) {
+            addColumn({ name: 'created_at', type: 'timestamp', notnull: false });
+        }
+        if (!columns.some((c) => c.name === 'updated_at')) {
+            addColumn({ name: 'updated_at', type: 'timestamp', notnull: false });
+        }
     };
 
     const addSoftDeletes = () => {
-        addColumn({ name: 'deleted_at', type: 'timestamp', notnull: false });
+        if (!columns.some((c) => c.name === 'deleted_at')) {
+            addColumn({ name: 'deleted_at', type: 'timestamp', notnull: false });
+        }
     };
 
     const updateCol = (idx: number, patch: Partial<ColumnSpec>) => {
@@ -69,8 +77,28 @@ export default function DatabaseEdit({ prefix, mode, table, typeGroups }: Databa
         setColumns((prev) => prev.filter((_, i) => i !== idx));
     };
 
+    // Live schema validation
+    const warnings: string[] = [];
+    if (name && !IDENT_RE.test(name)) {
+        warnings.push(`Table name "${name}" must use letters, numbers, and underscores only.`);
+    }
+    const seen = new Set<string>();
+    for (const c of columns) {
+        if (c.name) {
+            if (!IDENT_RE.test(c.name)) {
+                warnings.push(`Column "${c.name}" contains invalid SQL identifier characters.`);
+            }
+            const low = c.name.toLowerCase();
+            if (seen.has(low)) {
+                warnings.push(`Duplicate column name "${c.name}".`);
+            }
+            seen.add(low);
+        }
+    }
+
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
+        if (warnings.length > 0) return;
         setSaving(true);
         const payload = { name, oldName: table.oldName, columns };
         const onFinish = () => setSaving(false);
@@ -96,6 +124,16 @@ export default function DatabaseEdit({ prefix, mode, table, typeGroups }: Databa
                 }
             >
                 <form onSubmit={submit} className="space-y-6">
+                    {warnings.length > 0 && (
+                        <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 px-5 py-3.5 text-xs font-semibold text-rose-700 dark:text-rose-300">
+                            <ul className="list-disc pl-4 space-y-1">
+                                {warnings.map((w, i) => (
+                                    <li key={i}>{w}</li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
+
                     <div className="surface p-6">
                         <div className="max-w-md">
                             <label className="input-label">Table Name</label>
@@ -107,15 +145,20 @@ export default function DatabaseEdit({ prefix, mode, table, typeGroups }: Databa
                                 placeholder="e.g. products"
                                 className="input-field font-mono"
                             />
+                            <p className="mt-1 text-[11px] text-zinc-500">
+                                Use snake_case plural names (e.g. <code className="font-mono">blog_posts</code>).
+                            </p>
                         </div>
                     </div>
 
                     <div className="surface overflow-hidden">
                         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 px-6 py-4 dark:border-white/10">
-                            <h2 className="text-sm font-extrabold text-zinc-900 dark:text-white">Table Columns</h2>
+                            <h2 className="text-sm font-extrabold text-zinc-900 dark:text-white">
+                                Table Columns ({columns.length})
+                            </h2>
                             <div className="flex flex-wrap items-center gap-2">
-                                <button type="button" onClick={() => addColumn()} className="btn-secondary py-1.5 text-xs">
-                                    + Add Column
+                                <button type="button" onClick={() => addColumn()} className="btn-primary py-1.5 text-xs">
+                                    + Add New Column
                                 </button>
                                 <button type="button" onClick={addTimestamps} className="btn-secondary py-1.5 text-xs">
                                     + Add Timestamps
@@ -136,7 +179,7 @@ export default function DatabaseEdit({ prefix, mode, table, typeGroups }: Databa
                                         <th className="px-4 py-3 text-center">Auto Inc</th>
                                         <th className="px-4 py-3">Index</th>
                                         <th className="px-4 py-3">Default</th>
-                                        <th className="px-4 py-3 text-right">Remove</th>
+                                        <th className="px-4 py-3 text-right">Action</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-zinc-200/70 dark:divide-white/5">
@@ -174,7 +217,7 @@ export default function DatabaseEdit({ prefix, mode, table, typeGroups }: Databa
                                                     type="checkbox"
                                                     checked={col.notnull}
                                                     onChange={(e) => updateCol(idx, { notnull: e.target.checked })}
-                                                    className="rounded border-zinc-300 text-laravel"
+                                                    className="h-4 w-4 rounded border-zinc-300 text-laravel"
                                                 />
                                             </td>
                                             <td className="px-4 py-3 text-center">
@@ -182,7 +225,7 @@ export default function DatabaseEdit({ prefix, mode, table, typeGroups }: Databa
                                                     type="checkbox"
                                                     checked={col.autoincrement}
                                                     onChange={(e) => updateCol(idx, { autoincrement: e.target.checked })}
-                                                    className="rounded border-zinc-300 text-laravel"
+                                                    className="h-4 w-4 rounded border-zinc-300 text-laravel"
                                                 />
                                             </td>
                                             <td className="px-4 py-3">
@@ -223,8 +266,8 @@ export default function DatabaseEdit({ prefix, mode, table, typeGroups }: Databa
                     </div>
 
                     <div className="flex justify-end">
-                        <button type="submit" disabled={saving} className="btn-primary">
-                            {saving ? 'Saving...' : mode === 'create' ? 'Create Table' : 'Update Table'}
+                        <button type="submit" disabled={saving || warnings.length > 0} className="btn-primary">
+                            {saving ? 'Saving...' : mode === 'create' ? 'Create New Table' : 'Update Table'}
                         </button>
                     </div>
                 </form>
