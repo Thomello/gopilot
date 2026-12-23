@@ -1,5 +1,6 @@
 import { Head, useForm } from '@inertiajs/react';
 
+import ImageUploadField from '../../components/ImageUploadField';
 import AdminLayout from '../../layouts/AdminLayout';
 import type { Branding } from '../../types/gopilot';
 
@@ -10,6 +11,7 @@ interface ProfileProps {
         id: number;
         name: string;
         email: string;
+        avatar?: string;
         roles: string[];
     };
 }
@@ -18,6 +20,7 @@ export default function AdminProfile({ prefix, branding, profile }: ProfileProps
     const form = useForm({
         name: profile.name,
         email: profile.email,
+        avatar: profile.avatar || '',
         password: '',
     });
 
@@ -28,13 +31,13 @@ export default function AdminProfile({ prefix, branding, profile }: ProfileProps
         });
     };
 
-    const initial = (profile.name || 'A').slice(0, 1).toUpperCase();
+    const initial = (form.data.name || 'A').slice(0, 1).toUpperCase();
 
     return (
         <>
             <Head title="My Profile — GoPilot" />
 
-            <AdminLayout title="My Profile" subtitle="Manage your administrator account details and password.">
+            <AdminLayout title="My Profile" subtitle="Manage your administrator avatar, account details, and password.">
                 {/* Voyager-style Cover Banner + Centered Avatar */}
                 <div className="surface overflow-hidden">
                     <div className="bg-grid relative h-44 bg-night">
@@ -49,11 +52,19 @@ export default function AdminProfile({ prefix, branding, profile }: ProfileProps
                     </div>
 
                     <div className="relative px-6 pb-8 text-center">
-                        <div className="mx-auto -mt-14 flex h-28 w-28 items-center justify-center rounded-full border-4 border-white bg-laravel text-4xl font-extrabold text-white shadow-lg dark:border-night-800">
-                            {initial}
-                        </div>
-                        <h2 className="mt-3 text-xl font-extrabold text-zinc-900 dark:text-white">{profile.name}</h2>
-                        <p className="font-mono text-xs text-zinc-500">{profile.email}</p>
+                        {form.data.avatar ? (
+                            <img
+                                src={form.data.avatar}
+                                alt={form.data.name}
+                                className="mx-auto -mt-14 h-28 w-28 rounded-full border-4 border-white object-cover shadow-lg dark:border-night-800"
+                            />
+                        ) : (
+                            <div className="mx-auto -mt-14 flex h-28 w-28 items-center justify-center rounded-full border-4 border-white bg-laravel text-4xl font-extrabold text-white shadow-lg dark:border-night-800">
+                                {initial}
+                            </div>
+                        )}
+                        <h2 className="mt-3 text-xl font-extrabold text-zinc-900 dark:text-white">{form.data.name}</h2>
+                        <p className="font-mono text-xs text-zinc-500">{form.data.email}</p>
                         <div className="mt-3 flex flex-wrap justify-center gap-2">
                             {(profile.roles || []).map((role) => (
                                 <span
@@ -67,9 +78,22 @@ export default function AdminProfile({ prefix, branding, profile }: ProfileProps
                     </div>
                 </div>
 
-                {/* Edit Account Form */}
-                <form onSubmit={submit} className="surface mx-auto mt-6 max-w-2xl space-y-4 p-6">
+                {/* Edit Account & Avatar Form */}
+                <form onSubmit={submit} className="surface mx-auto mt-6 max-w-2xl space-y-5 p-6">
                     <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white">Update Profile</h3>
+
+                    <div>
+                        <label className="input-label mb-1.5">Profile Avatar</label>
+                        <ImageUploadField
+                            prefix={prefix}
+                            value={form.data.avatar}
+                            onChange={(url) => form.setData('avatar', url)}
+                            folder="avatars"
+                            accept="image/*"
+                            placeholder="/storage/avatars/me.png"
+                        />
+                    </div>
+
                     <div className="grid gap-4 sm:grid-cols-2">
                         <div>
                             <label className="input-label">Full Name</label>

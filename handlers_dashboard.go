@@ -168,14 +168,15 @@ func (e *Engine) BaseProps(r *web.Request) inertia.Props {
 	dataTypes, _ := model.Query[models.DataType]().OrderBy("display_name_plural").Get(r)
 
 	return inertia.Props{
-		"prefix":      e.Config.Prefix,
-		"version":     Version,
-		"showDevTips": e.Config.ShowDevTips,
-		"branding":    e.BrandingFromSettings(settings),
-		"adminMenu":   e.MenuTree(r, e.Config.Bread.DefaultMenu),
-		"breadNav":    dataTypes,
-		"permissions": rbac.UserPermissions(r, userID),
-		"alerts":      e.CollectAlerts(r),
+		"prefix":        e.Config.Prefix,
+		"version":       Version,
+		"showDevTips":   e.Config.ShowDevTips,
+		"branding":      e.BrandingFromSettings(settings),
+		"adminMenu":     e.MenuTree(r, e.Config.Bread.DefaultMenu),
+		"breadNav":      dataTypes,
+		"permissions":   rbac.UserPermissions(r, userID),
+		"alerts":        e.CollectAlerts(r),
+		"profileAvatar": e.userAvatar(r, userID),
 	}
 }
 

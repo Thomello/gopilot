@@ -30,6 +30,9 @@ func (e *Engine) handleSettingsIndex(r *web.Request) *web.Response {
 	byGroup := map[string][]models.Setting{}
 	for _, s := range all {
 		g := strings.TrimSpace(s.Group)
+		if strings.EqualFold(g, "Internal") {
+			continue
+		}
 		if g == "" {
 			g = "Site"
 		}

@@ -36,13 +36,14 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
     const page = usePage();
     const {
         prefix = '/admin',
-        version = '0.1.12',
+        version = '0.1.13',
         branding,
         adminMenu = [],
         breadNav = [],
         alerts = [],
         auth,
-    } = page.props as unknown as GoPilotSharedProps;
+        profileAvatar,
+    } = page.props as unknown as GoPilotSharedProps & { profileAvatar?: string };
 
     const appName = branding?.title || 'GoPilot';
     const sidebarBg = branding?.sidebarColor || '#0B0D11';
@@ -55,18 +56,22 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
         }
     }, [branding?.primaryColor]);
 
-    // Voyager-style customizable loader during Inertia page transitions (debounced 120ms to prevent flicker)
+    // Voyager-style customizable loader during Inertia page transitions (with smooth 220ms minimum display)
     useEffect(() => {
-        let timer: ReturnType<typeof setTimeout> | null = null;
+        let hideTimer: ReturnType<typeof setTimeout> | null = null;
+        let startedAt = 0;
         const removeStart = router.on('start', () => {
-            timer = setTimeout(() => setNavLoading(true), 120);
+            if (hideTimer) clearTimeout(hideTimer);
+            startedAt = Date.now();
+            setNavLoading(true);
         });
         const removeFinish = router.on('finish', () => {
-            if (timer) clearTimeout(timer);
-            setNavLoading(false);
+            const elapsed = Date.now() - startedAt;
+            const remaining = Math.max(0, 220 - elapsed);
+            hideTimer = setTimeout(() => setNavLoading(false), remaining);
         });
         return () => {
-            if (timer) clearTimeout(timer);
+            if (hideTimer) clearTimeout(hideTimer);
             removeStart();
             removeFinish();
         };
@@ -220,9 +225,17 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
                         )}
                         <div className="absolute inset-0 bg-gradient-to-r from-night/90 via-night/75 to-night/50" />
                         <div className="relative z-10 flex items-center gap-3">
-                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-laravel text-sm font-extrabold text-white ring-2 ring-white/20">
-                                {userInitial}
-                            </span>
+                            {profileAvatar ? (
+                                <img
+                                    src={profileAvatar}
+                                    alt={auth?.user?.name || 'Admin'}
+                                    className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-white/20"
+                                />
+                            ) : (
+                                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-laravel text-sm font-extrabold text-white ring-2 ring-white/20">
+                                    {userInitial}
+                                </span>
+                            )}
                             <div className="min-w-0">
                                 <div className="truncate text-xs font-extrabold text-white">
                                     {auth?.user?.name || 'Administrator'}
@@ -407,9 +420,17 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
                                     onClick={() => setProfileOpen((o) => !o)}
                                     className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-zinc-200 bg-white pr-3 pl-1 text-xs font-bold text-zinc-800 transition hover:border-zinc-400 dark:border-white/15 dark:bg-white/5 dark:text-zinc-100"
                                 >
-                                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-laravel text-xs font-extrabold text-white">
-                                        {userInitial}
-                                    </span>
+                                    {profileAvatar ? (
+                                        <img
+                                            src={profileAvatar}
+                                            alt={auth?.user?.name || 'Admin'}
+                                            className="h-7 w-7 rounded-full object-cover"
+                                        />
+                                    ) : (
+                                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-laravel text-xs font-extrabold text-white">
+                                            {userInitial}
+                                        </span>
+                                    )}
                                     <span className="hidden sm:inline">{auth?.user?.name || 'Admin'}</span>
                                 </button>
 

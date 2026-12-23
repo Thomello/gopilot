@@ -1,3 +1,5 @@
+import ImageUploadField from '../ImageUploadField';
+
 interface DataRow {
     id: number;
     field: string;
@@ -13,6 +15,7 @@ interface RelationOption {
 }
 
 interface FormFieldProps {
+    prefix?: string;
     row: DataRow;
     value: unknown;
     onChange: (val: unknown) => void;
@@ -28,7 +31,13 @@ function parseDetails(raw?: string | null): Record<string, unknown> {
     }
 }
 
-export default function FormFieldRenderer({ row, value, onChange, relationOptions = [] }: FormFieldProps) {
+export default function FormFieldRenderer({
+    prefix = '/admin',
+    row,
+    value,
+    onChange,
+    relationOptions = [],
+}: FormFieldProps) {
     const details = parseDetails(row.details);
     const description = typeof details.description === 'string' ? details.description : '';
     const options = (details.options as Record<string, string>) || {};
@@ -184,6 +193,22 @@ export default function FormFieldRenderer({ row, value, onChange, relationOption
                             value={String(value ?? '')}
                             onChange={(e) => onChange(e.target.value)}
                             className="input-field mt-0 max-w-44 font-mono"
+                        />
+                    </div>
+                );
+
+            case 'image':
+            case 'media_picker':
+            case 'file':
+                return (
+                    <div className="mt-1.5">
+                        <ImageUploadField
+                            prefix={prefix}
+                            value={String(value ?? '')}
+                            onChange={(url) => onChange(url)}
+                            folder="bread"
+                            mode={row.type === 'file' ? 'file' : 'image'}
+                            accept={row.type === 'file' ? '*/*' : 'image/*'}
                         />
                     </div>
                 );

@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Head, router } from '@inertiajs/react';
 
-import MediaManager, { type MediaItem } from '../../../components/MediaManager';
+import { GoPilotLoaderGraphic } from '../../../components/GoPilotLoader';
+import ImageUploadField from '../../../components/ImageUploadField';
 import AdminLayout from '../../../layouts/AdminLayout';
 
 interface SettingItem {
@@ -45,8 +46,6 @@ export default function SettingsIndex({ prefix, groups, showDevTips }: SettingsI
     const [newGroup, setNewGroup] = useState(activeGroup);
     const [newDetails, setNewDetails] = useState('');
 
-    // Media Picker modal for image settings
-    const [mediaPickerKey, setMediaPickerKey] = useState<string | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<SettingItem | null>(null);
     const [saving, setSaving] = useState(false);
 
@@ -94,13 +93,6 @@ export default function SettingsIndex({ prefix, groups, showDevTips }: SettingsI
         router.delete(`${prefix}/settings/${deleteTarget.id}`, {
             onSuccess: () => setDeleteTarget(null),
         });
-    };
-
-    const handleMediaPicked = (picked: MediaItem[]) => {
-        if (mediaPickerKey && picked[0]) {
-            setValues((prev) => ({ ...prev, [mediaPickerKey]: picked[0].path }));
-        }
-        setMediaPickerKey(null);
     };
 
     return (
@@ -262,43 +254,30 @@ export default function SettingsIndex({ prefix, groups, showDevTips }: SettingsI
                                         className="input-field mt-0 max-w-44 font-mono"
                                     />
                                 </div>
-                            ) : s.type === 'image' ? (
+                            ) : s.type === 'image' || s.type === 'file' ? (
                                 <div className="mt-2.5 space-y-3">
-                                    {values[s.key] && (
-                                        <div className="flex items-center gap-3">
-                                            <img
-                                                src={values[s.key]}
-                                                alt={s.display_name}
-                                                className="h-16 max-w-xs rounded-2xl border border-zinc-200 object-cover dark:border-white/10"
-                                            />
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    setValues((p) => ({ ...p, [s.key]: '' }));
-                                                    router.put(`${prefix}/settings/${s.id}/delete_value`);
-                                                }}
-                                                className="cursor-pointer text-xs font-bold text-rose-500 hover:underline"
-                                            >
-                                                Clear image
-                                            </button>
+                                    {s.key === 'admin.loader' && (
+                                        <div className="flex items-center gap-3 rounded-2xl border border-zinc-200/80 bg-zinc-50/70 px-4 py-3 dark:border-white/10 dark:bg-night-700/60">
+                                            <GoPilotLoaderGraphic loaderUrl={values[s.key] || undefined} size="sm" />
+                                            <div className="text-xs">
+                                                <div className="font-bold text-zinc-800 dark:text-zinc-200">
+                                                    {values[s.key] ? 'Custom Loader Active' : 'Default GoPilot Loader Active'}
+                                                </div>
+                                                <div className="text-[11px] text-zinc-500">
+                                                    Upload an image/GIF/SVG below to replace the default animated shield loader.
+                                                </div>
+                                            </div>
                                         </div>
                                     )}
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <input
-                                            type="text"
-                                            value={values[s.key] || ''}
-                                            onChange={(e) => setValues((p) => ({ ...p, [s.key]: e.target.value }))}
-                                            placeholder="/storage/logo.png or https://..."
-                                            className="input-field mt-0 flex-1 font-mono text-xs"
-                                        />
-                                        <button
-                                            type="button"
-                                            onClick={() => setMediaPickerKey(s.key)}
-                                            className="btn-secondary py-2 text-xs"
-                                        >
-                                            Pick from Media Library
-                                        </button>
-                                    </div>
+                                    <ImageUploadField
+                                        prefix={prefix}
+                                        value={values[s.key] || ''}
+                                        onChange={(url) => setValues((p) => ({ ...p, [s.key]: url }))}
+                                        folder="settings"
+                                        mode={s.type === 'file' ? 'file' : 'image'}
+                                        accept={s.type === 'file' ? '*/*' : 'image/*'}
+                                        onClear={() => router.put(`${prefix}/settings/${s.id}/delete_value`)}
+                                    />
                                 </div>
                             ) : s.type === 'checkbox' ? (
                                 <label className="mt-2.5 inline-flex cursor-pointer items-center gap-2.5 text-xs font-semibold text-zinc-700 dark:text-zinc-300">
@@ -336,27 +315,6 @@ export default function SettingsIndex({ prefix, groups, showDevTips }: SettingsI
                         </button>
                     </div>
                 </form>
-
-                {/* Media Library Picker Modal */}
-                {mediaPickerKey && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-night/70 p-4 backdrop-blur-xs">
-                        <div className="surface max-h-[90vh] w-full max-w-5xl overflow-y-auto p-5">
-                            <div className="mb-4 flex items-center justify-between">
-                                <h3 className="text-base font-extrabold text-zinc-900 dark:text-white">
-                                    Select Image from Media Library
-                                </h3>
-                                <button
-                                    type="button"
-                                    onClick={() => setMediaPickerKey(null)}
-                                    className="btn-secondary py-1.5 text-xs"
-                                >
-                                    Close
-                                </button>
-                            </div>
-                            <MediaManager prefix={prefix} selectionMode="single" onSelect={handleMediaPicked} />
-                        </div>
-                    </div>
-                )}
 
                 {/* Delete Setting Modal */}
                 {deleteTarget && (

@@ -1,18 +1,23 @@
 package gopilot
 
 import (
+	"context"
 	"errors"
+	"fmt"
 	"strings"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
 	"go.laravel.com/hash"
 	"go.laravel.com/inertia"
+	"go.laravel.com/model"
 	"go.laravel.com/rate"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"github.com/Thomello/gopilot/events"
+	"github.com/Thomello/gopilot/models"
 	"github.com/Thomello/gopilot/rbac"
 )
 
@@ -116,12 +121,50 @@ func (e *Engine) handleProfileShow(r *web.Request) *web.Response {
 
 	props := e.BaseProps(r)
 	props["profile"] = map[string]any{
-		"id":    id,
-		"name":  name,
-		"email": email,
-		"roles": roles,
+		"id":     id,
+		"name":   name,
+		"email":  email,
+		"avatar": e.userAvatar(r, userID),
+		"roles":  roles,
 	}
 	return inertia.Render("Admin/Profile", props)
+}
+
+func (e *Engine) userAvatar(ctx context.Context, userID int64) string {
+	if userID <= 0 {
+		return ""
+	}
+	if has, err := db.From(ctx).Schema().HasColumn(ctx, "users", "avatar"); err == nil && has {
+		var av *string
+		if db.From(ctx).QueryRowContext(ctx, "SELECT avatar FROM users WHERE id = ?", userID).Scan(&av) == nil && av != nil && *av != "" {
+			return *av
+		}
+	}
+	return e.Setting(ctx, fmt.Sprintf("user.avatar.%d", userID), "")
+}
+
+func (e *Engine) saveUserAvatar(ctx context.Context, userID int64, avatarURL string) {
+	if has, err := db.From(ctx).Schema().HasColumn(ctx, "users", "avatar"); err == nil && has {
+		_, _ = db.Exec(ctx, "UPDATE users SET avatar = ? WHERE id = ?", avatarURL, userID)
+		return
+	}
+	key := fmt.Sprintf("user.avatar.%d", userID)
+	val := avatarURL
+	if existing, err := model.Query[models.Setting]().Where("key", "=", key).First(ctx); err == nil {
+		existing.Value = &val
+		_ = model.Save(ctx, &existing)
+	} else {
+		s := models.Setting{
+			Key:         key,
+			DisplayName: fmt.Sprintf("User %d Avatar", userID),
+			Value:       &val,
+			Type:        "image",
+			Order:       999,
+			Group:       "Internal",
+		}
+		_ = model.Create(ctx, &s)
+	}
+	_ = e.Events.Dispatch(ctx, events.SettingUpdated, key)
 }
 
 func (e *Engine) handleProfileUpdate(r *web.Request) *web.Response {
@@ -134,6 +177,7 @@ func (e *Engine) handleProfileUpdate(r *web.Request) *web.Response {
 		Name     string `json:"name"`
 		Email    string `json:"email"`
 		Password string `json:"password"`
+		Avatar   string `json:"avatar"`
 	}
 	if err := decodeJSON(r, &body); err != nil {
 		return web.Fail(err)
@@ -161,6 +205,8 @@ func (e *Engine) handleProfileUpdate(r *web.Request) *web.Response {
 			return web.Fail(err)
 		}
 	}
+
+	e.saveUserAvatar(r, userID, strings.TrimSpace(body.Avatar))
 
 	_ = e.RecordAudit(r, "profile.update", "users", "", r.IP(), nil)
 	inertia.Flash(r, "toast", "Profile updated successfully.")
