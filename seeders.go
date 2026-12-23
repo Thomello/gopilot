@@ -4,6 +4,7 @@ import (
 	"context"
 
 	laravel "go.laravel.com"
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 
 	"github.com/Thomello/gopilot/models"
@@ -35,6 +36,50 @@ func SeedCore(ctx context.Context, eng *Engine) error {
 	}
 	if err := seedSettings(ctx, eng.Config); err != nil {
 		return err
+	}
+	if err := seedUsersBread(ctx); err != nil {
+		return err
+	}
+	return nil
+}
+
+func seedUsersBread(ctx context.Context) error {
+	if has, err := db.From(ctx).Schema().HasTable(ctx, "users"); err != nil || !has {
+		return nil
+	}
+	if _, err := model.Query[models.DataType]().Where("slug", "=", "users").First(ctx); err == nil {
+		return nil
+	}
+
+	icon := "users"
+	desc := "Manage application users and administrator accounts."
+	details := `{"order_column":"id","order_direction":"desc"}`
+	dt := models.DataType{
+		Name:                "users",
+		Slug:                "users",
+		DisplayNameSingular: "User",
+		DisplayNamePlural:   "Users",
+		Icon:                &icon,
+		Description:         &desc,
+		GeneratePermissions: true,
+		ServerSide:          true,
+		Details:             &details,
+	}
+	if err := model.Create(ctx, &dt); err != nil {
+		return err
+	}
+
+	rows := []models.DataRow{
+		{DataTypeID: dt.ID, Field: "id", Type: "number", DisplayName: "ID", Required: false, Browse: true, Read: true, Edit: false, Add: false, Delete: false, Order: 1},
+		{DataTypeID: dt.ID, Field: "name", Type: "text", DisplayName: "Name", Required: true, Browse: true, Read: true, Edit: true, Add: true, Delete: true, Order: 2},
+		{DataTypeID: dt.ID, Field: "email", Type: "text", DisplayName: "Email", Required: true, Browse: true, Read: true, Edit: true, Add: true, Delete: true, Order: 3},
+		{DataTypeID: dt.ID, Field: "password", Type: "password", DisplayName: "Password", Required: false, Browse: false, Read: false, Edit: true, Add: true, Delete: false, Order: 4},
+		{DataTypeID: dt.ID, Field: "created_at", Type: "timestamp", DisplayName: "Created At", Required: false, Browse: true, Read: true, Edit: false, Add: false, Delete: false, Order: 5},
+	}
+	for i := range rows {
+		if err := model.Create(ctx, &rows[i]); err != nil {
+			return err
+		}
 	}
 	return nil
 }
