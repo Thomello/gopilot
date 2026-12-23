@@ -2,15 +2,21 @@ package gopilot
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"sort"
+	"strings"
+	"time"
 
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"github.com/Thomello/gopilot/events"
 	"github.com/Thomello/gopilot/models"
 	"github.com/Thomello/gopilot/rbac"
+	gpschema "github.com/Thomello/gopilot/schema"
 )
 
 // Branding holds dynamic theme settings rendered by AdminLayout and Login.
@@ -32,7 +38,9 @@ type DimmerCard struct {
 	ImageURL    string `json:"imageUrl"`
 	ButtonLabel string `json:"buttonLabel"`
 	LinkURL     string `json:"linkUrl"`
+	MetricTable string `json:"metricTable,omitempty"`
 	Count       int64  `json:"count"`
+	Removable   bool   `json:"removable,omitempty"`
 }
 
 // SettingsMap returns all settings as key -> value, using the Engine's in-memory cache.
@@ -175,8 +183,53 @@ func (e *Engine) handleDashboard(r *web.Request) *web.Response {
 	usersCount := safeTableCount(r, "users")
 	rolesCount := safeTableCount(r, "roles")
 	breadCount := safeTableCount(r, "data_types")
+	tables, _ := gpschema.ListTables(r)
+	visibleTables := 0
+	for _, t := range tables {
+		if !e.IsHiddenTable(t) {
+			visibleTables++
+		}
+	}
 
-	dimmers := []DimmerCard{
+	dimmers := e.loadDashboardDimmers(r, usersCount, rolesCount, breadCount)
+
+	userID, _ := rbac.CurrentUserID(r)
+	if customDimmers := e.ResolveDimmers(r, userID); len(customDimmers) > 0 {
+		dimmers = append(dimmers, customDimmers...)
+	}
+
+	// Recent users (best-effort if users table exists)
+	type recentUser struct {
+		ID        int64  `db:"id" json:"id"`
+		Name      string `db:"name" json:"name"`
+		Email     string `db:"email" json:"email"`
+		CreatedAt string `db:"created_at" json:"created_at"`
+	}
+	var recentUsers []recentUser
+	if has, err := db.From(r).Schema().HasTable(r, "users"); err == nil && has {
+		recentUsers, _ = db.Select[recentUser](r, "SELECT id, name, email, CAST(created_at AS CHAR) AS created_at FROM users ORDER BY id DESC LIMIT 5")
+		if len(recentUsers) == 0 {
+			recentUsers, _ = db.Select[recentUser](r, "SELECT id, name, email, COALESCE(CAST(created_at AS TEXT), '') AS created_at FROM users ORDER BY id DESC LIMIT 5")
+		}
+	}
+
+	recentAudit, _ := model.Query[models.AuditLog]().OrderByDesc("id").Limit(6).Get(r)
+
+	props["dimmers"] = dimmers
+	props["stats"] = map[string]int64{
+		"users":  usersCount,
+		"roles":  rolesCount,
+		"bread":  breadCount,
+		"tables": int64(visibleTables),
+	}
+	props["recentUsers"] = recentUsers
+	props["recentAudit"] = recentAudit
+
+	return inertia.Render("Admin/Dashboard", props)
+}
+
+func (e *Engine) loadDashboardDimmers(ctx context.Context, usersCount, rolesCount, breadCount int64) []DimmerCard {
+	defaults := []DimmerCard{
 		{
 			ID:          "users",
 			Icon:        "users",
@@ -185,6 +238,7 @@ func (e *Engine) handleDashboard(r *web.Request) *web.Response {
 			ImageURL:    "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=900&q=80",
 			ButtonLabel: "View all users",
 			LinkURL:     e.Config.Prefix + "/r/users",
+			MetricTable: "users",
 			Count:       usersCount,
 		},
 		{
@@ -195,6 +249,7 @@ func (e *Engine) handleDashboard(r *web.Request) *web.Response {
 			ImageURL:    "https://images.unsplash.com/photo-1555949963-ff9fe0c870eb?auto=format&fit=crop&w=900&q=80",
 			ButtonLabel: "Manage roles",
 			LinkURL:     e.Config.Prefix + "/roles",
+			MetricTable: "roles",
 			Count:       rolesCount,
 		},
 		{
@@ -205,23 +260,107 @@ func (e *Engine) handleDashboard(r *web.Request) *web.Response {
 			ImageURL:    "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=900&q=80",
 			ButtonLabel: "Open BREAD Builder",
 			LinkURL:     e.Config.Prefix + "/bread",
+			MetricTable: "data_types",
 			Count:       breadCount,
 		},
 	}
 
-	userID, _ := rbac.CurrentUserID(r)
-	if customDimmers := e.ResolveDimmers(r, userID); len(customDimmers) > 0 {
-		dimmers = append(dimmers, customDimmers...)
+	raw := e.Setting(ctx, "admin.dashboard_widgets", "")
+	if raw == "" {
+		return defaults
+	}
+	var saved []DimmerCard
+	if err := json.Unmarshal([]byte(raw), &saved); err != nil || len(saved) == 0 {
+		return defaults
+	}
+	for i := range saved {
+		if saved[i].MetricTable != "" {
+			saved[i].Count = safeTableCount(ctx, saved[i].MetricTable)
+		}
+		saved[i].Removable = true
+	}
+	return saved
+}
+
+func (e *Engine) handleDashboardWidgetStore(r *web.Request) *web.Response {
+	var body struct {
+		Title       string `json:"title"`
+		Description string `json:"description"`
+		ImageURL    string `json:"image_url"`
+		ButtonLabel string `json:"button_label"`
+		LinkURL     string `json:"link_url"`
+		MetricTable string `json:"metric_table"`
+	}
+	if err := decodeJSON(r, &body); err != nil {
+		return web.Fail(err)
+	}
+	if strings.TrimSpace(body.Title) == "" || strings.TrimSpace(body.LinkURL) == "" {
+		return web.Redirect(e.Config.Prefix)
 	}
 
-	props["dimmers"] = dimmers
-	props["stats"] = map[string]int64{
-		"users": usersCount,
-		"roles": rolesCount,
-		"bread": breadCount,
+	current := e.loadDashboardDimmers(r, safeTableCount(r, "users"), safeTableCount(r, "roles"), safeTableCount(r, "data_types"))
+	btn := strings.TrimSpace(body.ButtonLabel)
+	if btn == "" {
+		btn = "Open"
 	}
+	img := strings.TrimSpace(body.ImageURL)
+	if img == "" {
+		img = "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=900&q=80"
+	}
+	current = append(current, DimmerCard{
+		ID:          fmt.Sprintf("card-%d", time.Now().UnixNano()),
+		Title:       strings.TrimSpace(body.Title),
+		Description: strings.TrimSpace(body.Description),
+		ImageURL:    img,
+		ButtonLabel: btn,
+		LinkURL:     strings.TrimSpace(body.LinkURL),
+		MetricTable: strings.TrimSpace(body.MetricTable),
+		Removable:   true,
+	})
+	_ = e.saveDashboardDimmers(r, current)
+	inertia.Flash(r, "toast", fmt.Sprintf("Added %q card to Dashboard.", body.Title))
+	return web.Redirect(e.Config.Prefix)
+}
 
-	return inertia.Render("Admin/Dashboard", props)
+func (e *Engine) handleDashboardWidgetDestroy(r *web.Request) *web.Response {
+	id := r.PathValue("id")
+	current := e.loadDashboardDimmers(r, safeTableCount(r, "users"), safeTableCount(r, "roles"), safeTableCount(r, "data_types"))
+	next := make([]DimmerCard, 0, len(current))
+	for _, c := range current {
+		if c.ID != id {
+			next = append(next, c)
+		}
+	}
+	_ = e.saveDashboardDimmers(r, next)
+	inertia.Flash(r, "toast", "Dashboard card removed.")
+	return web.Redirect(e.Config.Prefix)
+}
+
+func (e *Engine) saveDashboardDimmers(ctx context.Context, cards []DimmerCard) error {
+	raw, err := json.Marshal(cards)
+	if err != nil {
+		return err
+	}
+	val := string(raw)
+	existing, err := model.Query[models.Setting]().Where("key", "=", "admin.dashboard_widgets").First(ctx)
+	if err == nil {
+		existing.Value = &val
+		err = model.Save(ctx, &existing)
+	} else {
+		s := models.Setting{
+			Key:         "admin.dashboard_widgets",
+			DisplayName: "Dashboard Widgets",
+			Value:       &val,
+			Type:        "code_editor",
+			Order:       99,
+			Group:       "Admin",
+		}
+		err = model.Create(ctx, &s)
+	}
+	if err == nil {
+		_ = e.Events.Dispatch(ctx, events.SettingUpdated, "admin.dashboard_widgets")
+	}
+	return err
 }
 
 func safeTableCount(ctx context.Context, table string) int64 {

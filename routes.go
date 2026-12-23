@@ -17,6 +17,10 @@ func (e *Engine) registerRoutes(route *routing.Router, _ *config.Config) {
 	// Protected Admin Group (RequireAdmin middleware)
 	route.Middleware(RequireAdmin{Engine: e}).Group(func(admin *routing.Router) {
 		admin.Get(prefix, e.handleDashboard).Name("gopilot.dashboard")
+		admin.Post(prefix+"/widgets", e.handleDashboardWidgetStore).Name("gopilot.widgets.store")
+		admin.Delete(prefix+"/widgets/{id}", e.handleDashboardWidgetDestroy).Name("gopilot.widgets.destroy")
+		admin.Get(prefix+"/profile", e.handleProfileShow).Name("gopilot.profile")
+		admin.Patch(prefix+"/profile", e.handleProfileUpdate).Name("gopilot.profile.update")
 		admin.Post(prefix+"/logout", e.handleLogout).Name("gopilot.logout")
 
 		// Roles & Permissions (RBAC)

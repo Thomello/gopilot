@@ -1,19 +1,77 @@
-import { Head, Link } from '@inertiajs/react';
+import { useState, type FormEvent } from 'react';
+import { Head, Link, router } from '@inertiajs/react';
 
 import AdminLayout from '../../layouts/AdminLayout';
 import type { DimmerCard } from '../../types/gopilot';
 
 interface DashboardProps {
     prefix: string;
-    dimmers: DimmerCard[];
+    dimmers: Array<DimmerCard & { removable?: boolean }>;
     stats: {
         users: number;
         roles: number;
         bread: number;
+        tables: number;
     };
+    recentUsers?: Array<{ id: number; name: string; email: string; created_at: string }>;
+    recentAudit?: Array<{ id: number; action: string; resource: string; created_at: string }>;
 }
 
-export default function AdminDashboard({ prefix, dimmers, stats }: DashboardProps) {
+export default function AdminDashboard({
+    prefix,
+    dimmers,
+    stats,
+    recentUsers = [],
+    recentAudit = [],
+}: DashboardProps) {
+    const [showAddCard, setShowAddCard] = useState(false);
+    const [title, setTitle] = useState('');
+    const [linkUrl, setLinkUrl] = useState('');
+    const [buttonLabel, setButtonLabel] = useState('');
+    const [imageUrl, setImageUrl] = useState('');
+    const [metricTable, setMetricTable] = useState('');
+    const [description, setDescription] = useState('');
+
+    const addWidget = (e: FormEvent) => {
+        e.preventDefault();
+        router.post(
+            `${prefix}/widgets`,
+            {
+                title,
+                link_url: linkUrl,
+                button_label: buttonLabel,
+                image_url: imageUrl,
+                metric_table: metricTable,
+                description,
+            },
+            {
+                onSuccess: () => {
+                    setShowAddCard(false);
+                    setTitle('');
+                    setLinkUrl('');
+                    setButtonLabel('');
+                    setImageUrl('');
+                    setMetricTable('');
+                    setDescription('');
+                },
+            },
+        );
+    };
+
+    const removeWidget = (id: string) => {
+        if (!confirm('Remove this card from the Dashboard?')) return;
+        router.delete(`${prefix}/widgets/${id}`, { preserveScroll: true });
+    };
+
+    const quickLinks = [
+        { label: 'New DB Table', href: `${prefix}/database/create`, badge: 'SQL' },
+        { label: 'BREAD Builder', href: `${prefix}/bread`, badge: 'CRUD' },
+        { label: 'Media Library', href: `${prefix}/media`, badge: 'FILES' },
+        { label: 'Menu Builder', href: `${prefix}/menus`, badge: 'NAV' },
+        { label: 'Roles & RBAC', href: `${prefix}/roles`, badge: 'AUTH' },
+        { label: 'Branding & Settings', href: `${prefix}/settings`, badge: 'CFG' },
+    ];
+
     return (
         <>
             <Head title="Dashboard — GoPilot" />
@@ -22,17 +80,67 @@ export default function AdminDashboard({ prefix, dimmers, stats }: DashboardProp
                 title="Dashboard"
                 subtitle="Voyager-powered dynamic administration for Laravel Go."
                 actions={
-                    <Link href={`${prefix}/bread`} className="btn-primary py-2 text-xs">
-                        + Manage BREAD
-                    </Link>
+                    <button
+                        type="button"
+                        onClick={() => setShowAddCard((o) => !o)}
+                        className="btn-primary py-2 text-xs"
+                    >
+                        {showAddCard ? 'Close Form' : '+ Add Image Card'}
+                    </button>
                 }
             >
-                {/* Voyager-style 3-column Dimmer Cards */}
+                {/* Collapsible "+ Add Image Card" Drawer */}
+                {showAddCard && (
+                    <form onSubmit={addWidget} className="surface mb-6 p-6">
+                        <h2 className="text-sm font-extrabold text-zinc-900 dark:text-white">
+                            Add Dashboard Dimmer Card
+                        </h2>
+                        <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                            Pin any BREAD resource or custom link as a visual card with an optional live table count.
+                        </p>
+                        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                            <div>
+                                <label className="input-label">Card Title</label>
+                                <input type="text" required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Blog Posts" className="input-field text-xs" />
+                            </div>
+                            <div>
+                                <label className="input-label">Link URL</label>
+                                <input type="text" required value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder={`${prefix}/r/posts`} className="input-field font-mono text-xs" />
+                            </div>
+                            <div>
+                                <label className="input-label">Button Label</label>
+                                <input type="text" value={buttonLabel} onChange={(e) => setButtonLabel(e.target.value)} placeholder="View all posts" className="input-field text-xs" />
+                            </div>
+                            <div>
+                                <label className="input-label">Background Image URL</label>
+                                <input type="text" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://images.unsplash.com/..." className="input-field font-mono text-xs" />
+                            </div>
+                            <div>
+                                <label className="input-label">Live Count Table (Optional)</label>
+                                <input type="text" value={metricTable} onChange={(e) => setMetricTable(e.target.value)} placeholder="e.g. posts" className="input-field font-mono text-xs" />
+                            </div>
+                            <div>
+                                <label className="input-label">Short Description</label>
+                                <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Manage articles and drafts..." className="input-field text-xs" />
+                            </div>
+                        </div>
+                        <div className="mt-4 flex justify-end gap-2">
+                            <button type="button" onClick={() => setShowAddCard(false)} className="btn-secondary py-2 text-xs">
+                                Cancel
+                            </button>
+                            <button type="submit" className="btn-primary py-2 text-xs">
+                                Pin Card
+                            </button>
+                        </div>
+                    </form>
+                )}
+
+                {/* Voyager-style 3-Column Visual Dimmer Cards */}
                 <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                     {dimmers.map((card) => (
                         <div
                             key={card.id}
-                            className="group relative flex min-h-[220px] flex-col justify-between overflow-hidden rounded-3xl border border-zinc-200/90 bg-night p-6 text-white shadow-xs dark:border-white/10"
+                            className="group relative flex min-h-[225px] flex-col justify-between overflow-hidden rounded-3xl border border-zinc-200/90 bg-night p-6 text-white shadow-xs dark:border-white/10"
                         >
                             {card.imageUrl && (
                                 <img
@@ -47,6 +155,16 @@ export default function AdminDashboard({ prefix, dimmers, stats }: DashboardProp
                                 <span className="inline-flex rounded-full bg-laravel px-3 py-1 font-mono text-xs font-bold text-white">
                                     {card.count}
                                 </span>
+                                {card.removable && (
+                                    <button
+                                        type="button"
+                                        onClick={() => removeWidget(card.id)}
+                                        title="Remove card"
+                                        className="cursor-pointer rounded-full bg-black/40 px-2.5 py-1 text-[10px] font-bold text-zinc-300 opacity-0 transition group-hover:opacity-100 hover:bg-rose-600 hover:text-white"
+                                    >
+                                        Remove
+                                    </button>
+                                )}
                             </div>
 
                             <div className="relative z-10 mt-6">
@@ -60,24 +178,86 @@ export default function AdminDashboard({ prefix, dimmers, stats }: DashboardProp
                     ))}
                 </div>
 
-                {/* Compact KPI Strip */}
-                <div className="mt-6 grid gap-4 sm:grid-cols-3">
-                    <div className="surface p-5">
-                        <div className="text-xs font-bold uppercase tracking-wider text-zinc-500">Total Users</div>
-                        <div className="mt-2 font-mono text-2xl font-extrabold text-zinc-900 dark:text-white">
-                            {stats.users}
+                {/* KPI Strip */}
+                <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    {[
+                        ['Total Users', stats.users, 'text-laravel'],
+                        ['Active Roles', stats.roles, 'text-gopher'],
+                        ['BREAD Resources', stats.bread, 'text-emerald-600 dark:text-emerald-400'],
+                        ['Database Tables', stats.tables, 'text-zinc-900 dark:text-white'],
+                    ].map(([label, val, accent]) => (
+                        <div key={String(label)} className="surface p-5">
+                            <div className="input-label">{label}</div>
+                            <div className={`mt-2 font-mono text-2xl font-extrabold ${accent}`}>{val}</div>
+                        </div>
+                    ))}
+                </div>
+
+                {/* Quick Actions Strip */}
+                <div className="mt-6 flex flex-wrap items-center gap-2">
+                    {quickLinks.map((ql) => (
+                        <Link
+                            key={ql.href}
+                            href={ql.href}
+                            className="chip py-1.5 transition hover:border-laravel hover:text-laravel"
+                        >
+                            <span className="font-mono text-[10px] font-bold text-laravel">{ql.badge}</span>
+                            <span>{ql.label}</span>
+                        </Link>
+                    ))}
+                </div>
+
+                {/* Two-Column Live Overview: Recent Users + Recent Audit Activity */}
+                <div className="mt-6 grid gap-6 lg:grid-cols-2">
+                    <div className="surface overflow-hidden">
+                        <div className="flex items-center justify-between border-b border-zinc-200/80 px-6 py-4 dark:border-white/10">
+                            <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white">Recent Users</h3>
+                            <Link href={`${prefix}/r/users`} className="text-xs font-bold text-laravel hover:underline">
+                                View all →
+                            </Link>
+                        </div>
+                        <div className="divide-y divide-zinc-200/70 dark:divide-white/5">
+                            {recentUsers.length === 0 ? (
+                                <p className="px-6 py-6 text-xs text-zinc-400">No users yet.</p>
+                            ) : (
+                                recentUsers.map((u) => (
+                                    <div key={u.id} className="flex items-center justify-between px-6 py-3.5 text-xs">
+                                        <div>
+                                            <div className="font-bold text-zinc-900 dark:text-white">{u.name}</div>
+                                            <div className="font-mono text-[11px] text-zinc-500">{u.email}</div>
+                                        </div>
+                                        <span className="font-mono text-[11px] text-zinc-400">#{u.id}</span>
+                                    </div>
+                                ))
+                            )}
                         </div>
                     </div>
-                    <div className="surface p-5">
-                        <div className="text-xs font-bold uppercase tracking-wider text-zinc-500">Active Roles</div>
-                        <div className="mt-2 font-mono text-2xl font-extrabold text-zinc-900 dark:text-white">
-                            {stats.roles}
+
+                    <div className="surface overflow-hidden">
+                        <div className="flex items-center justify-between border-b border-zinc-200/80 px-6 py-4 dark:border-white/10">
+                            <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white">Recent Admin Activity</h3>
+                            <Link href={`${prefix}/compass`} className="text-xs font-bold text-laravel hover:underline">
+                                Open Compass →
+                            </Link>
                         </div>
-                    </div>
-                    <div className="surface p-5">
-                        <div className="text-xs font-bold uppercase tracking-wider text-zinc-500">BREAD Resources</div>
-                        <div className="mt-2 font-mono text-2xl font-extrabold text-zinc-900 dark:text-white">
-                            {stats.bread}
+                        <div className="divide-y divide-zinc-200/70 dark:divide-white/5">
+                            {recentAudit.length === 0 ? (
+                                <p className="px-6 py-6 text-xs text-zinc-400">
+                                    No admin audit events recorded yet. Actions you take appear here automatically.
+                                </p>
+                            ) : (
+                                recentAudit.map((a) => (
+                                    <div key={a.id} className="flex items-center justify-between px-6 py-3.5 text-xs">
+                                        <div className="flex items-center gap-2">
+                                            <span className="rounded-full bg-laravel/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-laravel">
+                                                {a.action}
+                                            </span>
+                                            <span className="font-mono text-zinc-700 dark:text-zinc-300">{a.resource}</span>
+                                        </div>
+                                        <span className="font-mono text-[11px] text-zinc-400">{a.created_at}</span>
+                                    </div>
+                                ))
+                            )}
                         </div>
                     </div>
                 </div>
