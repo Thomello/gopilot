@@ -132,8 +132,8 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
                             collapsed ? 'justify-center px-2' : ''
                         } ${
                             active
-                                ? 'bg-white/12 text-white shadow-xs'
-                                : 'text-zinc-400 hover:bg-white/5 hover:text-white'
+                                ? 'bg-white/14 text-white shadow-xs'
+                                : 'text-zinc-300 hover:bg-white/8 hover:text-white'
                         }`}
                     >
                         {active && !collapsed && (
@@ -337,7 +337,7 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
             {/* Desktop Sidebar */}
             <aside
                 style={{ backgroundColor: sidebarBg }}
-                className={`sidebar-scroll-dark fixed inset-y-0 left-0 z-30 hidden overflow-y-auto border-r border-white/10 transition-all duration-200 lg:block ${
+                className={`sidebar-scroll-dark gopilot-sidebar-default fixed inset-y-0 left-0 z-30 hidden overflow-y-auto border-r border-white/10 transition-all duration-200 lg:block ${
                     collapsed ? 'w-20' : 'w-64'
                 }`}
             >
@@ -350,7 +350,7 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
                     <div className="fixed inset-0 bg-night/70 backdrop-blur-xs" onClick={() => setSidebarOpen(false)} />
                     <aside
                         style={{ backgroundColor: sidebarBg }}
-                        className="sidebar-scroll-dark fixed inset-y-0 left-0 z-50 w-64 overflow-y-auto border-r border-white/10"
+                        className="sidebar-scroll-dark gopilot-sidebar-default fixed inset-y-0 left-0 z-50 w-64 overflow-y-auto border-r border-white/10"
                     >
                         {sidebarBody}
                     </aside>

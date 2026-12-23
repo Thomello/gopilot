@@ -151,6 +151,11 @@
         scrollbar-width: thin;
         scrollbar-color: rgb(255 255 255 / 0.14) #0B0D11;
     }
+
+    html.dark .gopilot-sidebar-default {
+        background-color: #161E2C !important;
+        border-right-color: rgb(255 255 255 / 0.12) !important;
+    }
     .sidebar-scroll-dark::-webkit-scrollbar {
         width: 5px;
     }

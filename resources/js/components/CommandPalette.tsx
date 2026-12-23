@@ -129,12 +129,12 @@ export default function CommandPalette({ prefix, adminMenu, breadNav }: CommandP
                 typeof document !== 'undefined' &&
                 createPortal(
                     <div
-                        className="fixed inset-0 z-[100] flex items-start justify-center bg-black/65 p-4 pt-[12vh] backdrop-blur-xs"
+                        className="fixed inset-0 z-[100] flex items-start justify-center p-4 pt-[12vh]"
                         onClick={() => setOpen(false)}
                     >
                         <div
                             onClick={(e) => e.stopPropagation()}
-                            className="surface w-full max-w-lg overflow-hidden shadow-2xl"
+                            className="surface w-full max-w-lg overflow-hidden shadow-[0_24px_60px_-12px_rgba(0,0,0,0.45)] ring-1 ring-zinc-900/10 dark:shadow-[0_24px_60px_-12px_rgba(0,0,0,0.9)] dark:ring-white/15"
                         >
                             <div className="flex items-center gap-3 border-b border-zinc-200/80 px-4 py-3 dark:border-white/[0.08]">
                                 <svg className="h-4 w-4 shrink-0 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
