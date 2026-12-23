@@ -22,6 +22,7 @@ type adminUserView struct {
 	ID        int64    `json:"id"`
 	Name      string   `json:"name"`
 	Email     string   `json:"email"`
+	Avatar    string   `json:"avatar"`
 	Roles     []string `json:"roles"`
 	RoleIDs   []int64  `json:"role_ids"`
 	CreatedAt string   `json:"created_at"`
@@ -30,6 +31,11 @@ type adminUserView struct {
 func (e *Engine) handleUsersIndex(r *web.Request) *web.Response {
 	search := strings.TrimSpace(r.URL.Query().Get("q"))
 	roleFilter := strings.TrimSpace(r.URL.Query().Get("role"))
+	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+	if page < 1 {
+		page = 1
+	}
+	const perPage = 15
 
 	var where []string
 	var args []any
@@ -43,7 +49,7 @@ func (e *Engine) handleUsersIndex(r *web.Request) *web.Response {
 	if len(where) > 0 {
 		sqlStr += " WHERE " + strings.Join(where, " AND ")
 	}
-	sqlStr += " ORDER BY u.id DESC LIMIT 100"
+	sqlStr += " ORDER BY u.id DESC"
 
 	rows, err := db.From(r).QueryContext(r, sqlStr, args...)
 	if err != nil {
@@ -70,7 +76,7 @@ func (e *Engine) handleUsersIndex(r *web.Request) *web.Response {
 		}
 	}
 
-	users := make([]adminUserView, 0)
+	matched := make([]adminUserView, 0)
 	for rows.Next() {
 		var u adminUserView
 		if err := rows.Scan(&u.ID, &u.Name, &u.Email, &u.CreatedAt); err != nil {
@@ -85,8 +91,29 @@ func (e *Engine) handleUsersIndex(r *web.Request) *web.Response {
 			}
 		}
 		if matchedRole {
-			users = append(users, u)
+			matched = append(matched, u)
 		}
+	}
+
+	total := len(matched)
+	lastPage := (total + perPage - 1) / perPage
+	if lastPage < 1 {
+		lastPage = 1
+	}
+	if page > lastPage {
+		page = lastPage
+	}
+	start := (page - 1) * perPage
+	end := start + perPage
+	if start > total {
+		start = total
+	}
+	if end > total {
+		end = total
+	}
+	users := matched[start:end]
+	for i := range users {
+		users[i].Avatar = e.userAvatar(r, users[i].ID)
 	}
 
 	currentID, _ := rbac.CurrentUserID(r)
@@ -97,6 +124,12 @@ func (e *Engine) handleUsersIndex(r *web.Request) *web.Response {
 	props["search"] = search
 	props["roleFilter"] = roleFilter
 	props["currentUserId"] = currentID
+	props["pagination"] = map[string]int{
+		"page":     page,
+		"perPage":  perPage,
+		"total":    total,
+		"lastPage": lastPage,
+	}
 	return inertia.Render("Admin/Users/Index", props)
 }
 
@@ -123,6 +156,7 @@ func (e *Engine) handleUsersStore(r *web.Request) *web.Response {
 	var body struct {
 		Name     string  `json:"name"`
 		Email    string  `json:"email"`
+		Avatar   string  `json:"avatar"`
 		Password string  `json:"password"`
 		RoleIDs  []int64 `json:"role_ids"`
 	}
@@ -152,6 +186,9 @@ func (e *Engine) handleUsersStore(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	newID, _ := res.LastInsertId()
+	if strings.TrimSpace(body.Avatar) != "" {
+		e.saveUserAvatar(r, newID, body.Avatar)
+	}
 	_ = syncUserRoles(r, newID, body.RoleIDs)
 	_ = e.RecordAudit(r, "users.create", "users", strconv.FormatInt(newID, 10), r.IP(), map[string]any{"email": email})
 
@@ -181,6 +218,7 @@ func (e *Engine) handleUsersEdit(r *web.Request) *web.Response {
 
 	roleIDs, _ := rbac.UserRoleIDs(r, id)
 	u.RoleIDs = roleIDs
+	u.Avatar = e.userAvatar(r, id)
 	allRoles, _ := model.Query[models.Role]().OrderBy("id").Get(r)
 
 	props := e.BaseProps(r)
@@ -205,6 +243,7 @@ func (e *Engine) handleUsersUpdate(r *web.Request) *web.Response {
 	var body struct {
 		Name     string  `json:"name"`
 		Email    string  `json:"email"`
+		Avatar   string  `json:"avatar"`
 		Password string  `json:"password"`
 		RoleIDs  []int64 `json:"role_ids"`
 	}
@@ -234,6 +273,8 @@ func (e *Engine) handleUsersUpdate(r *web.Request) *web.Response {
 			return web.Fail(err)
 		}
 	}
+
+	e.saveUserAvatar(r, id, body.Avatar)
 
 	// Voyager UserController parity: prevent self-lockout by preserving own roles when editing yourself
 	if id != currentID {

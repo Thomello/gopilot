@@ -28,7 +28,21 @@ interface CompassProps {
     }>;
 }
 
-type CompassTab = 'diagnostics' | 'icons' | 'logs' | 'audit';
+type CompassTab = 'diagnostics' | 'icons' | 'commands' | 'logs' | 'audit';
+
+function getXSRFToken(): string {
+    if (typeof document === 'undefined') return '';
+    const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : '';
+}
+
+const COMPASS_COMMANDS = [
+    { id: 'seed:core', title: 'Re-seed Core RBAC & Settings', desc: 'Ensures default roles, permissions, menus, and settings exist.' },
+    { id: 'storage:check', title: 'Check Media Storage Health', desc: 'Verifies storage/app/public directory, file count, and disk usage.' },
+    { id: 'db:tables', title: 'List Database Tables', desc: 'Prints every database table and its column count.' },
+    { id: 'bread:list', title: 'List BREAD Resources', desc: 'Shows all registered BREAD data types and their admin URLs.' },
+    { id: 'audit:clear', title: 'Clear Audit Logs', desc: 'Empties the admin_audit_logs table.' },
+];
 
 export default function CompassIndex({
     prefix,
@@ -42,6 +56,7 @@ export default function CompassIndex({
         if (typeof window !== 'undefined') {
             const h = window.location.hash.replace('#', '');
             if (h === 'icons' || h === 'fonts') return 'icons';
+            if (h === 'commands') return 'commands';
             if (h === 'logs') return 'logs';
             if (h === 'audit') return 'audit';
         }
@@ -52,6 +67,30 @@ export default function CompassIndex({
     const [iconCategory, setIconCategory] = useState('All');
     const [copied, setCopied] = useState('');
     const [deleteLogTarget, setDeleteLogTarget] = useState<string | null>(null);
+    const [runningCmd, setRunningCmd] = useState('');
+    const [cmdOutput, setCmdOutput] = useState('');
+
+    const runCommand = async (cmdId: string) => {
+        setRunningCmd(cmdId);
+        setCmdOutput(`$ gopilot ${cmdId}\nRunning...`);
+        try {
+            const token = getXSRFToken();
+            const res = await fetch(`${prefix}/compass/command`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(token ? { 'X-XSRF-TOKEN': token } : {}),
+                },
+                body: JSON.stringify({ command: cmdId }),
+            });
+            const data = (await res.json()) as { output?: string };
+            setCmdOutput(`$ gopilot ${cmdId}\n${data.output || 'Done.'}`);
+        } catch {
+            setCmdOutput(`$ gopilot ${cmdId}\nError executing command.`);
+        } finally {
+            setRunningCmd('');
+        }
+    };
 
     useEffect(() => {
         const onHash = () => {
@@ -108,6 +147,7 @@ export default function CompassIndex({
                         [
                             ['diagnostics', 'Resources & Diagnostics'],
                             ['icons', `Icons (${GOPILOT_ICONS.length})`],
+                            ['commands', 'Commands'],
                             ['logs', `Logs (${logFiles.length})`],
                             ['audit', `Audit Trail (${auditLogs.length})`],
                         ] as const
@@ -243,6 +283,39 @@ export default function CompassIndex({
                                     </span>
                                 </button>
                             ))}
+                        </div>
+                    </div>
+                )}
+
+                {/* Tab: Commands Runner */}
+                {tab === 'commands' && (
+                    <div className="grid gap-6 lg:grid-cols-12">
+                        <div className="space-y-3 lg:col-span-5">
+                            {COMPASS_COMMANDS.map((cmd) => (
+                                <div key={cmd.id} className="surface flex items-center justify-between gap-3 p-4">
+                                    <div className="min-w-0">
+                                        <div className="font-mono text-xs font-extrabold text-laravel">{cmd.id}</div>
+                                        <div className="mt-0.5 text-xs font-bold text-zinc-900 dark:text-white">{cmd.title}</div>
+                                        <div className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">{cmd.desc}</div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        disabled={runningCmd !== ''}
+                                        onClick={() => void runCommand(cmd.id)}
+                                        className="btn-primary shrink-0 py-1.5 text-xs"
+                                    >
+                                        {runningCmd === cmd.id ? 'Running...' : 'Run'}
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+                        <div className="surface overflow-hidden lg:col-span-7">
+                            <div className="border-b border-zinc-200/80 px-5 py-3 font-mono text-xs font-bold text-zinc-700 dark:border-white/[0.08] dark:text-zinc-300">
+                                Command Output
+                            </div>
+                            <pre className="min-h-[340px] max-h-[520px] overflow-auto bg-night-900 p-5 font-mono text-xs leading-relaxed text-emerald-300">
+                                {cmdOutput || '// Click "Run" on any command on the left to execute it safely.'}
+                            </pre>
                         </div>
                     </div>
                 )}

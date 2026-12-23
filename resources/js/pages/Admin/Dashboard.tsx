@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 
+import ImageUploadField from '../../components/ImageUploadField';
 import AdminLayout from '../../layouts/AdminLayout';
 import type { DimmerCard } from '../../types/gopilot';
 
@@ -25,6 +26,7 @@ export default function AdminDashboard({
     recentAudit = [],
 }: DashboardProps) {
     const [showAddCard, setShowAddCard] = useState(false);
+    const [removeTarget, setRemoveTarget] = useState<DimmerCard | null>(null);
     const [title, setTitle] = useState('');
     const [linkUrl, setLinkUrl] = useState('');
     const [buttonLabel, setButtonLabel] = useState('');
@@ -58,9 +60,12 @@ export default function AdminDashboard({
         );
     };
 
-    const removeWidget = (id: string) => {
-        if (!confirm('Remove this card from the Dashboard?')) return;
-        router.delete(`${prefix}/widgets/${id}`, { preserveScroll: true });
+    const confirmRemoveWidget = () => {
+        if (!removeTarget) return;
+        router.delete(`${prefix}/widgets/${removeTarget.id}`, {
+            preserveScroll: true,
+            onSuccess: () => setRemoveTarget(null),
+        });
     };
 
     const quickLinks = [
@@ -112,16 +117,23 @@ export default function AdminDashboard({
                                 <input type="text" value={buttonLabel} onChange={(e) => setButtonLabel(e.target.value)} placeholder="View all posts" className="input-field text-xs" />
                             </div>
                             <div>
-                                <label className="input-label">Background Image URL</label>
-                                <input type="text" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://images.unsplash.com/..." className="input-field font-mono text-xs" />
-                            </div>
-                            <div>
                                 <label className="input-label">Live Count Table (Optional)</label>
                                 <input type="text" value={metricTable} onChange={(e) => setMetricTable(e.target.value)} placeholder="e.g. posts" className="input-field font-mono text-xs" />
                             </div>
-                            <div>
+                            <div className="sm:col-span-2">
                                 <label className="input-label">Short Description</label>
                                 <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Manage articles and drafts..." className="input-field text-xs" />
+                            </div>
+                            <div className="sm:col-span-2 lg:col-span-3">
+                                <label className="input-label mb-1.5">Background Image</label>
+                                <ImageUploadField
+                                    prefix={prefix}
+                                    value={imageUrl}
+                                    onChange={(url) => setImageUrl(url)}
+                                    folder="widgets"
+                                    accept="image/*"
+                                    placeholder="/storage/widgets/card.jpg or https://..."
+                                />
                             </div>
                         </div>
                         <div className="mt-4 flex justify-end gap-2">
@@ -158,7 +170,7 @@ export default function AdminDashboard({
                                 {card.removable && (
                                     <button
                                         type="button"
-                                        onClick={() => removeWidget(card.id)}
+                                        onClick={() => setRemoveTarget(card)}
                                         title="Remove card"
                                         className="cursor-pointer rounded-full bg-black/40 px-2.5 py-1 text-[10px] font-bold text-zinc-300 opacity-0 transition group-hover:opacity-100 hover:bg-rose-600 hover:text-white"
                                     >
@@ -261,6 +273,30 @@ export default function AdminDashboard({
                         </div>
                     </div>
                 </div>
+                {removeTarget && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs">
+                        <div className="surface w-full max-w-md p-6">
+                            <h3 className="text-base font-extrabold text-zinc-900 dark:text-white">
+                                Remove &ldquo;{removeTarget.title}&rdquo; card?
+                            </h3>
+                            <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
+                                This only unpins the card from your Dashboard. Your underlying data is untouched.
+                            </p>
+                            <div className="mt-5 flex justify-end gap-2">
+                                <button type="button" onClick={() => setRemoveTarget(null)} className="btn-secondary py-2 text-xs">
+                                    Cancel
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={confirmRemoveWidget}
+                                    className="cursor-pointer rounded-full bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700"
+                                >
+                                    Remove Card
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
             </AdminLayout>
         </>
     );

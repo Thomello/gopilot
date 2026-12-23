@@ -1,5 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 
+import ImageUploadField from '../../../components/ImageUploadField';
 import AdminLayout from '../../../layouts/AdminLayout';
 
 interface RoleItem {
@@ -15,6 +16,7 @@ interface UserEditProps {
         id?: number;
         name: string;
         email: string;
+        avatar?: string;
         role_ids: number[];
         created_at?: string;
     };
@@ -26,6 +28,7 @@ export default function UserEdit({ prefix, mode, user, allRoles, isSelf = false 
     const form = useForm({
         name: user.name || '',
         email: user.email || '',
+        avatar: user.avatar || '',
         password: '',
         role_ids: user.role_ids || [],
     });
@@ -107,6 +110,18 @@ export default function UserEdit({ prefix, mode, user, allRoles, isSelf = false 
                             )}
                         </div>
 
+                        <div>
+                            <label className="input-label mb-1.5">Avatar</label>
+                            <ImageUploadField
+                                prefix={prefix}
+                                value={form.data.avatar}
+                                onChange={(url) => form.setData('avatar', url)}
+                                folder="avatars"
+                                accept="image/*"
+                                placeholder="/storage/avatars/user.png"
+                            />
+                        </div>
+
                         {/* Roles Assignment (Voyager Default + Additional Roles) */}
                         <div className="border-t border-zinc-200/80 pt-5 dark:border-white/10">
                             <div className="flex items-center justify-between">
@@ -157,9 +172,17 @@ export default function UserEdit({ prefix, mode, user, allRoles, isSelf = false 
 
                     {/* Right Column (4 cols) — Voyager Avatar & Account Card */}
                     <div className="surface flex h-fit flex-col items-center p-6 text-center lg:col-span-4">
-                        <div className="flex h-24 w-24 items-center justify-center rounded-full bg-laravel text-3xl font-extrabold text-white shadow-md">
-                            {initial}
-                        </div>
+                        {form.data.avatar ? (
+                            <img
+                                src={form.data.avatar}
+                                alt={form.data.name || 'User'}
+                                className="h-24 w-24 rounded-full object-cover shadow-md ring-2 ring-laravel/30"
+                            />
+                        ) : (
+                            <div className="flex h-24 w-24 items-center justify-center rounded-full bg-laravel text-3xl font-extrabold text-white shadow-md">
+                                {initial}
+                            </div>
+                        )}
                         <h3 className="mt-3 text-base font-extrabold text-zinc-900 dark:text-white">
                             {form.data.name || 'New User'}
                         </h3>

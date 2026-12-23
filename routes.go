@@ -64,6 +64,7 @@ func (e *Engine) registerRoutes(route *routing.Router, _ *config.Config) {
 
 		// Dynamic BREAD Runtime Routes (/admin/r/{slug}/*)
 		admin.Get(prefix+"/r/{slug}", e.handleBreadBrowse).Name("gopilot.r.browse")
+		admin.Get(prefix+"/r/{slug}/export", e.handleBreadExport).Name("gopilot.r.export")
 		admin.Get(prefix+"/r/{slug}/create", e.handleBreadCreate).Name("gopilot.r.create")
 		admin.Post(prefix+"/r/{slug}", e.handleBreadStore).Name("gopilot.r.store")
 		admin.Post(prefix+"/r/{slug}/action", e.handleBreadBulkAction).Name("gopilot.r.action")
@@ -115,6 +116,7 @@ func (e *Engine) registerRoutes(route *routing.Router, _ *config.Config) {
 		// Compass & Developer Ops
 		admin.Middleware(e.RequirePermission("browse_compass")).Group(func(r *routing.Router) {
 			r.Get(prefix+"/compass", e.handleCompassIndex).Name("gopilot.compass.index")
+			r.Post(prefix+"/compass/command", e.handleCompassCommand).Name("gopilot.compass.command")
 			r.Delete(prefix+"/compass/logs/{file}", e.handleCompassDeleteLog).Name("gopilot.compass.logs.delete")
 		})
 

@@ -336,7 +336,10 @@ export default function MenuBuilder({
                                             >
                                                 ⋮⋮
                                             </span>
-                                            <span className="chip font-mono text-[10px]">{item.icon_class || 'link'}</span>
+                                            <span className="chip inline-flex items-center gap-1.5 font-mono text-[10px]">
+                                                <GoPilotIcon icon={item.icon_class || 'link'} className="h-3.5 w-3.5 text-laravel" />
+                                                <span>{item.icon_class || 'link'}</span>
+                                            </span>
                                             <div className="min-w-0">
                                                 <div className="flex items-center gap-2">
                                                     <span className="truncate text-sm font-bold text-zinc-900 dark:text-white">
@@ -437,8 +440,9 @@ export default function MenuBuilder({
                                                 >
                                                     <div className="flex items-center gap-3 min-w-0">
                                                         <span className="cursor-grab text-zinc-400 select-none">⋮⋮</span>
-                                                        <span className="chip font-mono text-[10px]">
-                                                            {child.icon_class || 'link'}
+                                                        <span className="chip inline-flex items-center gap-1.5 font-mono text-[10px]">
+                                                            <GoPilotIcon icon={child.icon_class || 'link'} className="h-3.5 w-3.5 text-laravel" />
+                                                            <span>{child.icon_class || 'link'}</span>
                                                         </span>
                                                         <div className="min-w-0">
                                                             <div className="truncate text-xs font-bold text-zinc-900 dark:text-white">

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type DragEvent, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type DragEvent, type FormEvent } from 'react';
 
 export interface MediaItem {
     name: string;
@@ -657,16 +657,40 @@ export default function MediaManager({ prefix, selectionMode = 'none', onSelect 
                 </div>
             )}
 
-            {/* Crop Image Modal */}
+            {/* Crop Image Modal with Interactive Drag-to-Crop */}
             {showCropModal && singleSelected && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-night/70 p-4 backdrop-blur-xs">
-                    <form onSubmit={(e) => void confirmCrop(e)} className="surface w-full max-w-lg p-6">
-                        <h3 className="text-base font-extrabold text-zinc-900 dark:text-white">
-                            Crop Image: {singleSelected.name}
-                        </h3>
-                        <div className="mt-4 overflow-hidden rounded-2xl bg-night p-2 text-center">
-                            <img src={singleSelected.path} alt={singleSelected.name} className="mx-auto max-h-52 object-contain" />
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs">
+                    <form onSubmit={(e) => void confirmCrop(e)} className="surface w-full max-w-xl p-6">
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <span className="eyebrow">Drag on image to select crop region</span>
+                                <h3 className="text-base font-extrabold text-zinc-900 dark:text-white">
+                                    Crop Image: {singleSelected.name}
+                                </h3>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setShowCropModal(false)}
+                                className="cursor-pointer text-xs font-bold text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
+                            >
+                                Close
+                            </button>
                         </div>
+
+                        <VisualCropCanvas
+                            src={singleSelected.path}
+                            x={cropX}
+                            y={cropY}
+                            w={cropW}
+                            h={cropH}
+                            onChange={(nx, ny, nw, nh) => {
+                                setCropX(nx);
+                                setCropY(ny);
+                                setCropW(nw);
+                                setCropH(nh);
+                            }}
+                        />
+
                         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
                             <div>
                                 <label className="input-label">X (px)</label>
@@ -703,6 +727,106 @@ export default function MediaManager({ prefix, selectionMode = 'none', onSelect 
                             </button>
                         </div>
                     </form>
+                </div>
+            )}
+        </div>
+    );
+}
+
+function VisualCropCanvas({
+    src,
+    x,
+    y,
+    w,
+    h,
+    onChange,
+}: {
+    src: string;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    onChange: (x: number, y: number, w: number, h: number) => void;
+}) {
+    const imgRef = useRef<HTMLImageElement>(null);
+    const [nat, setNat] = useState({ w: 0, h: 0 });
+    const [dragStart, setDragStart] = useState<{ rx: number; ry: number } | null>(null);
+
+    const toNatural = (clientX: number, clientY: number) => {
+        const el = imgRef.current;
+        if (!el) return { nx: 0, ny: 0 };
+        const rect = el.getBoundingClientRect();
+        const relX = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        const relY = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+        return {
+            nx: Math.round(relX * (el.naturalWidth || 1)),
+            ny: Math.round(relY * (el.naturalHeight || 1)),
+        };
+    };
+
+    const pctStyle =
+        nat.w > 0 && nat.h > 0
+            ? {
+                  left: `${Math.min(100, (x / nat.w) * 100)}%`,
+                  top: `${Math.min(100, (y / nat.h) * 100)}%`,
+                  width: `${Math.min(100, (w / nat.w) * 100)}%`,
+                  height: `${Math.min(100, (h / nat.h) * 100)}%`,
+              }
+            : null;
+
+    return (
+        <div className="mt-4 flex flex-col items-center rounded-2xl bg-night-900 p-3 select-none">
+            <div
+                className="relative inline-block cursor-crosshair overflow-hidden rounded-xl"
+                onMouseDown={(e) => {
+                    e.preventDefault();
+                    const { nx, ny } = toNatural(e.clientX, e.clientY);
+                    setDragStart({ rx: nx, ry: ny });
+                    onChange(nx, ny, 1, 1);
+                }}
+                onMouseMove={(e) => {
+                    if (!dragStart) return;
+                    const { nx, ny } = toNatural(e.clientX, e.clientY);
+                    const minX = Math.min(dragStart.rx, nx);
+                    const minY = Math.min(dragStart.ry, ny);
+                    const cw = Math.max(10, Math.abs(nx - dragStart.rx));
+                    const ch = Math.max(10, Math.abs(ny - dragStart.ry));
+                    onChange(minX, minY, cw, ch);
+                }}
+                onMouseUp={() => setDragStart(null)}
+                onMouseLeave={() => setDragStart(null)}
+            >
+                <img
+                    ref={imgRef}
+                    src={src}
+                    alt="Crop preview"
+                    draggable={false}
+                    onLoad={(e) => {
+                        const img = e.currentTarget;
+                        setNat({ w: img.naturalWidth, h: img.naturalHeight });
+                        if (w === 300 && h === 300 && img.naturalWidth > 0) {
+                            const initW = Math.round(img.naturalWidth * 0.6);
+                            const initH = Math.round(img.naturalHeight * 0.6);
+                            onChange(
+                                Math.round((img.naturalWidth - initW) / 2),
+                                Math.round((img.naturalHeight - initH) / 2),
+                                initW,
+                                initH,
+                            );
+                        }
+                    }}
+                    className="max-h-64 w-auto object-contain"
+                />
+                {pctStyle && (
+                    <div
+                        style={pctStyle}
+                        className="pointer-events-none absolute border-2 border-laravel bg-laravel/15 shadow-[0_0_0_9999px_rgba(0,0,0,0.5)]"
+                    />
+                )}
+            </div>
+            {nat.w > 0 && (
+                <div className="mt-2 font-mono text-[10px] text-zinc-400">
+                    Original: {nat.w} × {nat.h} px · Selection: {w} × {h} px at ({x}, {y})
                 </div>
             )}
         </div>

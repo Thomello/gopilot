@@ -7,6 +7,7 @@ interface AdminUser {
     id: number;
     name: string;
     email: string;
+    avatar?: string;
     roles: string[];
     role_ids: number[];
     created_at: string;
@@ -26,6 +27,12 @@ interface UsersIndexProps {
     roleFilter: string;
     currentUserId: number;
     permissions: Record<string, boolean>;
+    pagination?: {
+        page: number;
+        perPage: number;
+        total: number;
+        lastPage: number;
+    };
 }
 
 export default function UsersIndex({
@@ -36,25 +43,33 @@ export default function UsersIndex({
     roleFilter,
     currentUserId,
     permissions,
+    pagination,
 }: UsersIndexProps) {
     const [q, setQ] = useState(search || '');
+    const [deleteTarget, setDeleteTarget] = useState<AdminUser | null>(null);
 
-    const applyFilter = (nextQ: string, nextRole: string) => {
+    const applyFilter = (nextQ: string, nextRole: string, page?: number) => {
         router.get(
             `${prefix}/users`,
-            { q: nextQ.trim() || undefined, role: nextRole || undefined },
+            {
+                q: nextQ.trim() || undefined,
+                role: nextRole || undefined,
+                page: page && page > 1 ? page : undefined,
+            },
             { preserveState: true, replace: true },
         );
     };
 
     const submitSearch = (e: FormEvent) => {
         e.preventDefault();
-        applyFilter(q, roleFilter);
+        applyFilter(q, roleFilter, 1);
     };
 
-    const handleDelete = (u: AdminUser) => {
-        if (!confirm(`Delete user "${u.name}" (${u.email})?`)) return;
-        router.delete(`${prefix}/users/${u.id}`);
+    const confirmDelete = () => {
+        if (!deleteTarget) return;
+        router.delete(`${prefix}/users/${deleteTarget.id}`, {
+            onSuccess: () => setDeleteTarget(null),
+        });
     };
 
     return (
@@ -139,9 +154,17 @@ export default function UsersIndex({
                                         <tr key={u.id} className="hover:bg-zinc-50/60 dark:hover:bg-white/[0.02]">
                                             <td className="px-6 py-4">
                                                 <div className="flex items-center gap-3">
-                                                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-laravel/15 font-mono text-xs font-extrabold text-laravel">
-                                                        {initial}
-                                                    </span>
+                                                    {u.avatar ? (
+                                                        <img
+                                                            src={u.avatar}
+                                                            alt={u.name}
+                                                            className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-zinc-200 dark:ring-white/15"
+                                                        />
+                                                    ) : (
+                                                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-laravel/15 font-mono text-xs font-extrabold text-laravel">
+                                                            {initial}
+                                                        </span>
+                                                    )}
                                                     <div>
                                                         <div className="font-bold text-zinc-900 dark:text-white">
                                                             {u.name}
@@ -190,7 +213,7 @@ export default function UsersIndex({
                                                     {permissions.delete_users && !isSelf && (
                                                         <button
                                                             type="button"
-                                                            onClick={() => handleDelete(u)}
+                                                            onClick={() => setDeleteTarget(u)}
                                                             className="cursor-pointer rounded-full bg-rose-500/10 px-3.5 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-500/20 dark:text-rose-400"
                                                         >
                                                             Delete
@@ -204,7 +227,60 @@ export default function UsersIndex({
                             </tbody>
                         </table>
                     </div>
+
+                    {pagination && pagination.lastPage > 1 && (
+                        <div className="flex items-center justify-between border-t border-zinc-200/80 px-6 py-3.5 text-xs dark:border-white/[0.08]">
+                            <span className="font-mono text-zinc-500 dark:text-zinc-400">
+                                Page {pagination.page} of {pagination.lastPage} ({pagination.total} users)
+                            </span>
+                            <div className="flex items-center gap-2">
+                                {pagination.page > 1 && (
+                                    <button
+                                        type="button"
+                                        onClick={() => applyFilter(q, roleFilter, pagination.page - 1)}
+                                        className="btn-secondary py-1 text-xs"
+                                    >
+                                        ← Previous
+                                    </button>
+                                )}
+                                {pagination.page < pagination.lastPage && (
+                                    <button
+                                        type="button"
+                                        onClick={() => applyFilter(q, roleFilter, pagination.page + 1)}
+                                        className="btn-secondary py-1 text-xs"
+                                    >
+                                        Next →
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    )}
                 </div>
+
+                {deleteTarget && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs">
+                        <div className="surface w-full max-w-md p-6">
+                            <h3 className="text-base font-extrabold text-zinc-900 dark:text-white">
+                                Delete user &ldquo;{deleteTarget.name}&rdquo;?
+                            </h3>
+                            <p className="mt-2 font-mono text-xs text-zinc-500 dark:text-zinc-400">
+                                {deleteTarget.email}
+                            </p>
+                            <div className="mt-5 flex justify-end gap-2">
+                                <button type="button" onClick={() => setDeleteTarget(null)} className="btn-secondary py-2 text-xs">
+                                    Cancel
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={confirmDelete}
+                                    className="cursor-pointer rounded-full bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700"
+                                >
+                                    Delete User
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
             </AdminLayout>
         </>
     );

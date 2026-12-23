@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
 
+import CommandPalette from '../components/CommandPalette';
 import GoPilotIcon from '../components/GoPilotIcon';
 import GoPilotLoader from '../components/GoPilotLoader';
 import ThemeToggle from '../components/ThemeToggle';
@@ -412,6 +413,7 @@ export default function AdminLayout({ title, subtitle, actions, children }: Admi
 
                         <div className="flex items-center gap-2.5">
                             {actions}
+                            <CommandPalette prefix={prefix} adminMenu={adminMenu} breadNav={breadNav} />
                             <ThemeToggle />
 
                             <div className="relative">
